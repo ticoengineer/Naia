@@ -2964,7 +2964,10 @@ AS BEGIN
 		                 AND USR.Activo = 1 AND ROL.PuedeAdministrar = 1)
 			SELECT @Codigo = -3, @Motivo = N'No tiene permisos para desactivar usuarios.'
 
-		        ELSE IF @RolId = 4 AND (SELECT COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND RolId=4 AND Activo=1) <= 1
+		ELSE IF @Activo = 0
+			SELECT @Codigo = -6, @Motivo = N'El usuario ya está desactivado.'
+
+        ELSE IF @RolId = 4 AND (SELECT COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND RolId=4 AND Activo=1) <= 1
             SELECT @Codigo = -9, @Motivo = N'No se puede desactivar al único administrador activo.'
 
         ELSE IF @UsuarioId = @IdUsuarioGlobal
