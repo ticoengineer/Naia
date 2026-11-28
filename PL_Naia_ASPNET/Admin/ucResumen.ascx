@@ -1,104 +1,101 @@
 <%@ Control Language="C#" AutoEventWireup="true" %>
 
-<!-- ========== SECCION RESUMEN ========== -->
-<div id="seccion_resumen">
-    <h2>Resumen</h2>
+<%--
+    User Control: Seccion de Resumen (Dashboard) del panel de administracion.
+    Se muestra/oculta desde Panel.js cuando el admin navega a esta seccion.
+    Prefijo "res" en todos los IDs para evitar choques con otras secciones.
+    Muestra: tarjetas de tiquetes + usuarios activos vs plan + actividad reciente.
+--%>
 
-    <!-- TARJETAS DE RESUMEN -->
-    <div class="row" id="res_tarjetas" style="margin-bottom:20px;">
-        <div class="col-md-3 col-sm-6 mb-3">
-            <div class="card text-center" style="border-left:4px solid #007bff;">
-                <div class="card-body">
-                    <h6 class="text-muted">Usuarios Activos</h6>
-                    <h3 id="res_totalUsuarios" class="text-primary">-</h3>
+<div id="seccionResumen" class="admin-section">
+
+    <!-- ====== Encabezado de la seccion ====== -->
+    <div class="admin-section__header">
+        <div>
+            <h2 class="admin-section__title">Resumen</h2>
+            <p class="admin-section__subtitle">Vista general del sistema: tiquetes, usuarios y actividad reciente.</p>
+        </div>
+    </div>
+
+    <!-- ====== Tarjetas de tiquetes ====== -->
+    <div class="dashboard-grid" id="res_tarjetas">
+
+        <div class="dashboard-card dashboard-card--dusk">
+            <div class="dashboard-card__value" id="res_abiertos">-</div>
+            <div class="dashboard-card__label">Abiertos</div>
+        </div>
+
+        <div class="dashboard-card dashboard-card--info">
+            <div class="dashboard-card__value" id="res_nuevos">-</div>
+            <div class="dashboard-card__label">Nuevos</div>
+        </div>
+
+        <div class="dashboard-card dashboard-card--danger">
+            <div class="dashboard-card__value" id="res_vencidos">-</div>
+            <div class="dashboard-card__label">Vencidos</div>
+        </div>
+
+        <div class="dashboard-card dashboard-card--warn">
+            <div class="dashboard-card__value" id="res_vencenHoy">-</div>
+            <div class="dashboard-card__label">Vencen hoy</div>
+        </div>
+
+        <div class="dashboard-card dashboard-card--success">
+            <div class="dashboard-card__value" id="res_cerradosMes">-</div>
+            <div class="dashboard-card__label">Cerrados este mes</div>
+        </div>
+
+    </div>
+
+    <!-- ====== Tarjeta de usuarios vs plan ====== -->
+    <div class="admin-card" style="margin-bottom: 1.5rem;">
+        <h3 class="admin-card__title">Usuarios activos vs plan</h3>
+        <div class="form__grid">
+            <div class="field">
+                <label class="field__label">Institucion</label>
+                <div class="input">
+                    <input id="res_institucion" class="input__control" type="text" disabled />
                 </div>
             </div>
-        </div>
-        <div class="col-md-3 col-sm-6 mb-3">
-            <div class="card text-center" style="border-left:4px solid #28a745;">
-                <div class="card-body">
-                    <h6 class="text-muted">Equipos</h6>
-                    <h3 id="res_totalEquipos" class="text-success">-</h3>
+            <div class="field">
+                <label class="field__label">Plan actual</label>
+                <div class="input">
+                    <input id="res_planActual" class="input__control" type="text" disabled />
                 </div>
             </div>
-        </div>
-        <div class="col-md-3 col-sm-6 mb-3">
-            <div class="card text-center" style="border-left:4px solid #ffc107;">
-                <div class="card-body">
-                    <h6 class="text-muted">Carreras</h6>
-                    <h3 id="res_totalCarreras" class="text-warning">-</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6 mb-3">
-            <div class="card text-center" style="border-left:4px solid #17a2b8;">
-                <div class="card-body">
-                    <h6 class="text-muted">Departamentos</h6>
-                    <h3 id="res_totalDepartamentos" class="text-info">-</h3>
+            <div class="field">
+                <label class="field__label">Usuarios activos / Limite</label>
+                <div class="input">
+                    <input id="res_usuarios" class="input__control" type="text" disabled />
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="row" style="margin-bottom:20px;">
-        <div class="col-md-3 col-sm-6 mb-3">
-            <div class="card text-center" style="border-left:4px solid #6f42c1;">
-                <div class="card-body">
-                    <h6 class="text-muted">Ubicaciones</h6>
-                    <h3 id="res_totalUbicaciones" style="color:#6f42c1;">-</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6 mb-3">
-            <div class="card text-center" style="border-left:4px solid #fd7e14;">
-                <div class="card-body">
-                    <h6 class="text-muted">Categorias</h6>
-                    <h3 id="res_totalCategorias" style="color:#fd7e14;">-</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6 mb-3">
-            <div class="card text-center" style="border-left:4px solid #6c757d;">
-                <div class="card-body">
-                    <h6 class="text-muted">Plan Actual</h6>
-                    <h4 id="res_planActual" class="text-secondary">-</h4>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6 mb-3">
-            <div class="card text-center" style="border-left:4px solid #20c997;">
-                <div class="card-body">
-                    <h6 class="text-muted">Institucion</h6>
-                    <h4 id="res_institucion" style="color:#20c997;">-</h4>
-                </div>
-            </div>
+    <!-- ====== Actividad reciente ====== -->
+    <div class="admin-section__header" style="margin-bottom: 1rem;">
+        <div>
+            <h3 class="admin-section__title" style="font-size: 1.1rem;">Actividad reciente</h3>
         </div>
     </div>
 
-    <!-- ACTIVIDAD RECIENTE -->
-    <div class="card">
-        <div class="card-header">
-            <h5>Actividad Reciente</h5>
-        </div>
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-sm table-striped" id="tbl_resumen_actividad">
-                    <thead>
-                        <tr>
-                            <th>Fecha/Hora</th>
-                            <th>Usuario</th>
-                            <th>Accion</th>
-                            <th>Seccion</th>
-                            <th>Resultado</th>
-                        </tr>
-                    </thead>
-                    <tbody id="res_tbody_actividad">
-                        <tr>
-                            <td colspan="5" class="text-center">Cargando...</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    <div class="admin-table-wrapper">
+        <table class="admin-table" id="tblResumenActividad">
+            <thead>
+                <tr>
+                    <th>Fecha/Hora</th>
+                    <th>Usuario</th>
+                    <th>Accion</th>
+                    <th>Seccion</th>
+                    <th>Resultado</th>
+                </tr>
+            </thead>
+            <tbody id="res_tbody_actividad">
+                <tr>
+                    <td colspan="5" class="admin-table__loading">Cargando actividad...</td>
+                </tr>
+            </tbody>
+        </table>
     </div>
+
 </div>

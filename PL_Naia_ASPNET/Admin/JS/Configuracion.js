@@ -1,17 +1,20 @@
 // ============================================================
-//  CONFIGURACION - Editar datos de la institucion
+//  CONFIGURACION · Editar datos de la institucion
+//  Prefijo: cfg_
+//  Flujo: Configuracion_AlAbrir → cfg_CargarPlanes → cfg_CargarInfo
+//         cfg_Guardar → cfg_CargarInfo
 // ============================================================
 
 var cfg_datosInstitucion = null;
 
-window.Configuracion_AlAbrir = function () {
-    Configuracion_CargarPlanes(function () {
-        Configuracion_CargarInfo();
+function Configuracion_AlAbrir() {
+    cfg_CargarPlanes(function () {
+        cfg_CargarInfo();
     });
-};
+}
 
 // ==================== CARGAR PLANES ====================
-function Configuracion_CargarPlanes(callback) {
+function cfg_CargarPlanes(callback) {
     if (!ValidarSesion()) return;
 
     var params = ["1"]; // SoloActivos = true
@@ -39,7 +42,7 @@ function Configuracion_CargarPlanes(callback) {
 }
 
 // ==================== CARGAR INFO INSTITUCION ====================
-function Configuracion_CargarInfo() {
+function cfg_CargarInfo() {
     if (!ValidarSesion()) return;
 
     var params = [g_InstitucionId, g_UsuarioId];
@@ -76,12 +79,12 @@ function Configuracion_CargarInfo() {
 }
 
 // ==================== GUARDAR ====================
-function Configuracion_Guardar() {
+function cfg_Guardar() {
     if (!ValidarSesion()) return;
 
     var nombre = $.trim($("#cfg_nombre").val());
-    var siglas = $.trim($("#cfg_siglas").val());
-    var planId = $("#cfg_plan").val();
+    var siglas  = $.trim($("#cfg_siglas").val());
+    var planId  = $("#cfg_plan").val();
 
     if (!nombre) {
         Swal.fire('Atencion', 'El nombre de la institucion es obligatorio', 'warning');
@@ -99,10 +102,10 @@ function Configuracion_Guardar() {
     var params = [
         g_InstitucionId,  // [0] InstitucionId
         g_UsuarioId,      // [1] IdUsuarioGlobal
-        planId,               // [2] PlanId
-        nombre,               // [3] NombreInstitucion
-        siglas,               // [4] Siglas
-        ""                    // [5] DireccionIp (se envia vacio, el SP puede obtenerla)
+        planId,           // [2] PlanId
+        nombre,           // [3] NombreInstitucion
+        siglas,           // [4] Siglas
+        ""                // [5] DireccionIp
     ];
 
     $.ajax({
@@ -118,7 +121,7 @@ function Configuracion_Guardar() {
 
             if (codigo > 0) {
                 Swal.fire('Exito', mensaje, 'success');
-                Configuracion_CargarInfo();
+                cfg_CargarInfo();
             } else {
                 Swal.fire('Error', mensaje, 'error');
             }

@@ -1,79 +1,108 @@
 <%@ Control Language="C#" AutoEventWireup="true" %>
 
-<!-- ========== SECCIÓN AUDITORÍA ========== -->
-<div id="seccion_auditoria">
-    <h2>Auditoría</h2>
+<%--
+    User Control: Seccion de Auditoria del panel de administracion.
+    Se muestra/oculta desde Panel.js cuando el admin navega a esta seccion.
+    Prefijo "aud" en todos los IDs para evitar choques con otras secciones.
+    Solo lectura: lista y filtra registros de auditoria.
+--%>
 
-    <!-- FILTROS -->
-    <div class="filtros-auditoria" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:15px; align-items:flex-end;">
-        <div style="display:flex; flex-direction:column;">
-            <label for="aud_fechaInicio">Desde</label>
-            <input type="date" id="aud_fechaInicio" class="form-control" style="width:160px;" />
-        </div>
-        <div style="display:flex; flex-direction:column;">
-            <label for="aud_fechaFin">Hasta</label>
-            <input type="date" id="aud_fechaFin" class="form-control" style="width:160px;" />
-        </div>
+<div id="seccionAuditoria" class="admin-section">
 
-        <!-- value = Auditoria.SeccionSistema (exactamente como lo guarda la BD, con tildes) -->
-        <div style="display:flex; flex-direction:column;">
-            <label for="aud_seccion">Sección</label>
-            <select id="aud_seccion" class="form-control" style="width:160px;">
-                <option value="">-- Todas --</option>
-                <option value="Tiquetes">Tiquetes</option>
-                <option value="Usuarios">Usuarios</option>
-                <option value="Catálogos">Catálogos</option>
-                <option value="Configuración">Configuración</option>
-                <option value="Seguridad">Seguridad</option>
-            </select>
-        </div>
-
-        <!-- value = Auditoria.Accion (exactamente como lo guarda la BD) -->
-        <div style="display:flex; flex-direction:column;">
-            <label for="aud_accion">Acción</label>
-            <select id="aud_accion" class="form-control" style="width:160px;">
-                <option value="">-- Todas --</option>
-                <option value="Crear">Crear</option>
-                <option value="Actualizar">Actualizar</option>
-                <option value="Desactivar">Desactivar</option>
-                <option value="Asignar">Asignar</option>
-                <option value="CambiarEstado">Cambio de estado</option>
-                <option value="InicioSesion">Inicio de sesión</option>
-                <option value="CierreSesion">Cierre de sesión</option>
-            </select>
-        </div>
-
-        <div style="display:flex; flex-direction:column;">
-            <label for="aud_resultado">Resultado</label>
-            <select id="aud_resultado" class="form-control" style="width:130px;">
-                <option value="-1">-- Todos --</option>
-                <option value="1">Exitoso</option>
-                <option value="0">Fallido</option>
-            </select>
-        </div>
-        <div style="display:flex; flex-direction:column;">
-            <label for="aud_txtBuscar">Buscar</label>
-            <input type="text" id="aud_txtBuscar" class="form-control" placeholder="Buscar..." style="width:180px;" />
-        </div>
+    <!-- ====== Encabezado de la seccion ====== -->
+    <div class="admin-section__header">
         <div>
-            <button type="button" class="btn btn-primary" onclick="Auditoria_Filtrar()">
-                <i class="fas fa-search"></i> Filtrar
-            </button>
-            <button type="button" class="btn btn-secondary" onclick="Auditoria_LimpiarFiltros()">
-                <i class="fas fa-eraser"></i> Limpiar
-            </button>
+            <h2 class="admin-section__title">Auditoria</h2>
+            <p class="admin-section__subtitle">Registro de todas las acciones realizadas en el sistema.</p>
         </div>
     </div>
 
-    <!-- TABLA -->
-    <div class="table-responsive">
-        <table class="table table-striped table-hover" id="tbl_auditoria">
+    <!-- ====== Filtros ====== -->
+    <div class="admin-search">
+        <div class="admin-filters">
+            <div class="admin-filters__row">
+
+                <div class="field">
+                    <label class="field__label" for="aud_fechaInicio">Desde</label>
+                    <div class="input">
+                        <input id="aud_fechaInicio" class="input__control" type="date" />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" for="aud_fechaFin">Hasta</label>
+                    <div class="input">
+                        <input id="aud_fechaFin" class="input__control" type="date" />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" for="aud_seccion">Seccion</label>
+                    <div class="select">
+                        <select id="aud_seccion" class="select__control">
+                            <option value="">-- Todas --</option>
+                            <option value="Tiquetes">Tiquetes</option>
+                            <option value="Usuarios">Usuarios</option>
+                            <option value="Catalogos">Catalogos</option>
+                            <option value="Configuracion">Configuracion</option>
+                            <option value="Seguridad">Seguridad</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" for="aud_accion">Accion</label>
+                    <div class="select">
+                        <select id="aud_accion" class="select__control">
+                            <option value="">-- Todas --</option>
+                            <option value="Crear">Crear</option>
+                            <option value="Actualizar">Actualizar</option>
+                            <option value="Desactivar">Desactivar</option>
+                            <option value="Asignar">Asignar</option>
+                            <option value="CambiarEstado">Cambio de estado</option>
+                            <option value="InicioSesion">Inicio de sesion</option>
+                            <option value="CierreSesion">Cierre de sesion</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" for="aud_resultado">Resultado</label>
+                    <div class="select">
+                        <select id="aud_resultado" class="select__control">
+                            <option value="-1">-- Todos --</option>
+                            <option value="1">Exitoso</option>
+                            <option value="0">Fallido</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" for="aud_txtBuscar">Buscar</label>
+                    <div class="input input--search">
+                        <input id="aud_txtBuscar" class="input__control" type="text"
+                               placeholder="Buscar por usuario, detalle..." />
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="admin-filters__actions">
+                <button type="button" class="btn btn--primary" onclick="aud_Filtrar()">Filtrar</button>
+                <button type="button" class="btn btn--secondary" onclick="aud_LimpiarFiltros()">Limpiar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== Tabla de auditoria ====== -->
+    <div class="admin-table-wrapper">
+        <table class="admin-table" id="tblAuditoria">
             <thead>
                 <tr>
                     <th>Fecha/Hora</th>
                     <th>Usuario</th>
-                    <th>Acción</th>
-                    <th>Sección</th>
+                    <th>Accion</th>
+                    <th>Seccion</th>
                     <th>Elemento</th>
                     <th>Detalle</th>
                     <th>Resultado</th>
@@ -82,9 +111,10 @@
             </thead>
             <tbody id="aud_tbody">
                 <tr>
-                    <td colspan="8" class="text-center">Cargando...</td>
+                    <td colspan="8" class="admin-table__loading">Cargando auditoria...</td>
                 </tr>
             </tbody>
         </table>
     </div>
+
 </div>
