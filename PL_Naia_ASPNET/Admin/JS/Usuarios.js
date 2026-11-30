@@ -4,6 +4,12 @@ var usr_esEdicion = false;
 var usr_roles = [];       // cache de roles para cambio dinamico
 var usr_tiposId = [];     // cache de tipos de identificacion
 
+// Departamento fijo del rol Administrativo (RolId 4). Se escribe con \u00f3 / \u00e1 para que la comparacion
+// no dependa de la codificacion con que se guarde o se sirva este archivo.
+var USR_DEPTO_ADMIN = "Administraci\u00f3n General";
+var USR_DEPTO_ADMIN_AUTO = "Administraci\u00f3n General (autom\u00e1tico)";
+var usr_deptoFijoAplicado = false;   // true mientras el combo Departamento muestra el departamento fijo del Administrativo
+
 // Función que Panel.js llama al abrir la sección
 window.Usuarios_AlAbrir = function () {
     Usuarios_CargarDropdowns(function () {
@@ -60,7 +66,15 @@ function Usuarios_CargarDropdowns(callback) {
         if (!ValidarSesion()) return;
 
         var pendientes = 3;
-        var listo = function () { pendientes--; if (pendientes === 0 && callback) callback(); };
+        var listo = function () {
+            pendientes--;
+            if (pendientes === 0) {
+                // Los departamentos llegan por AJAX. Con callback (Editar) la regla del Administrativo la aplica el
+                // callback despues de rellenar el formulario; sin callback (Nuevo) se aplica aqui, por si el rol 4 se
+                // eligio antes de que llegaran las opciones.
+                if (callback) callback(); else Usuarios_AplicarDepartamentoAdmin();
+            }
+        };
 
         // Carreras
         $.ajax({
@@ -266,6 +280,41 @@ function Usuarios_CambioRol() {
         var tipo = rolSeleccionado.TipoNumeroInterno || "Numero interno";
         $("#usr_lblNumeroInterno").html(tipo + ' <span class="required">*</span>');
     }
+
+    // El combo Departamento depende del rol: Administrativo = departamento fijo y deshabilitado
+    Usuarios_AplicarDepartamentoAdmin();
+}
+
+// -------------------- DEPARTAMENTO FIJO DEL ADMINISTRATIVO --------------------
+// Regla de negocio: todo Administrativo (RolId 4) pertenece a "Administracion General" de su universidad.
+// Quien manda es el servidor (SP_INSERTA/ACTUALIZA_USUARIOS ignoran el DepartamentoId recibido para el rol 4);
+// aqui solo se MUESTRA, para que se vea a donde quedara el usuario. Es idempotente: se puede llamar cuantas
+// veces haga falta (cambio de rol, fin de la carga de catalogos, apertura del modal) y deja el combo correcto.
+function Usuarios_AplicarDepartamentoAdmin() {
+    var ddl = $("#usr_ddlDepartamento");
+    var opcionVacia = ddl.find("option:first");
+    var rolId = parseInt($("#usr_ddlRol").val()) || 0;
+
+    if (rolId === 4) {
+        var idAdmin = "";
+        ddl.find("option").each(function () {
+            if ($.trim($(this).text()).toLowerCase() === USR_DEPTO_ADMIN.toLowerCase()) {
+                idAdmin = $(this).val();
+                return false;   // encontrado: detiene el each
+            }
+        });
+        // Si la opcion no existe (catalogo sin cargar, con error, o sin ese departamento) el combo queda vacio y
+        // deshabilitado, y el guardado NO se bloquea: el servidor es la autoridad.
+        opcionVacia.text(idAdmin ? "-- Seleccione --" : USR_DEPTO_ADMIN_AUTO);
+        ddl.val(idAdmin);
+        ddl.prop("disabled", true);
+        usr_deptoFijoAplicado = true;
+    } else {
+        opcionVacia.text("-- Seleccione --");
+        ddl.prop("disabled", false);
+        if (usr_deptoFijoAplicado) ddl.val("");   // venia de Administrativo: no arrastrar su departamento fijo
+        usr_deptoFijoAplicado = false;
+    }
 }
 
 // -------------------- ABRIR MODAL NUEVO --------------------
@@ -291,6 +340,8 @@ function Usuarios_AbrirModalNuevo() {
     $("#usr_filaEstado").hide();
     $("#usr_grupoContrasena").show();
     $("#usr_lblContrasena").html('Contrase&#241;a <span class="required">*</span>');
+    usr_deptoFijoAplicado = false;          // sesion nueva: no hay departamento fijo que limpiar
+    Usuarios_AplicarDepartamentoAdmin();    // rol vacio -> combo habilitado y con su texto normal
     Usuarios_CargarCatalogos();
     $("#usr_modal").fadeIn(200);
 }
@@ -315,6 +366,7 @@ function Usuarios_Editar(usuarioId) {
             // Primero se refrescan los combos de la Parte B; después se selecciona el valor del usuario.
             Usuarios_CargarCatalogos(function () {
                 usr_esEdicion = true;
+                usr_deptoFijoAplicado = false;   // sesion nueva: no arrastrar el estado de la edicion anterior
                 $("#usr_modalTitulo").text("Editar Usuario");
                 $("#usr_hdnUsuarioId").val(u.UsuarioId);
                 $("#usr_txtNombre").val(u.Nombre);
@@ -328,7 +380,11 @@ function Usuarios_Editar(usuarioId) {
                 $("#usr_ddlCarrera").val(u.CarreraId || "");
                 $("#usr_ddlDepartamento").val(u.DepartamentoId || "");
                 $("#usr_ddlEquipo").val(u.EquipoId || "");
-                $("#usr_ddlEstado").val(u.Activo);
+                // Activo llega de SQL Server como "True"/"False" (bool.ToString() de .NET), pero las
+                // opciones del combo valen "true"/"false". Un valor inesperado queda sin seleccion a
+                // proposito: Usuarios_Guardar se niega a enviar un estado que no sea "true" o "false".
+                var estado = (u.Activo === "True") ? "true" : (u.Activo === "False") ? "false" : "";
+                $("#usr_ddlEstado").val(estado);
                 $("#usr_filaEstado").show();
                 $("#usr_grupoContrasena").show();
                 $("#usr_lblContrasena").html('Contrase&#241;a <small>(dejar vac&#237;o para no cambiar)</small>');
@@ -373,9 +429,13 @@ function Usuarios_Guardar() {
         carreraId = $("#usr_ddlCarrera").val();
         if (!carreraId) { Swal.fire("Atencion", "Selecciona una carrera.", "warning"); return; }
     } else if (rolNum === 3 || rolNum === 4) {
-        departamentoId = $("#usr_ddlDepartamento").val();
-        if (!departamentoId) { Swal.fire("Atencion", "Selecciona un departamento.", "warning"); return; }
-        if (rolNum === 3) equipoId = $("#usr_ddlEquipo").val() || "";
+        departamentoId = $("#usr_ddlDepartamento").val() || "";
+        // Soporte tecnico (3) elige su departamento. El Administrativo (4) no: el servidor lo asigna ("Administracion
+        // General"), asi que aqui no se exige; el valor que se envie sera ignorado por el SP.
+        if (rolNum === 3) {
+            if (!departamentoId) { Swal.fire("Atencion", "Selecciona un departamento.", "warning"); return; }
+            equipoId = $("#usr_ddlEquipo").val() || "";
+        }
     }
 
     var params;
@@ -384,6 +444,12 @@ function Usuarios_Guardar() {
     if (usr_esEdicion) {
         var usuarioId = $("#usr_hdnUsuarioId").val();
         var activo = $("#usr_ddlEstado").val();
+        // El estado debe ser exactamente "true" o "false". Un combo sin seleccion devuelve null y, en el
+        // servidor, null se interpretaria como false: desactivaria al usuario sin que nadie lo pidiera.
+        if (activo !== "true" && activo !== "false") {
+            Swal.fire("Atencion", "No se pudo determinar el estado del usuario. Cierra el formulario y vuelve a abrirlo.", "warning");
+            return;
+        }
         // [0]=Inst, [1]=UsrGlobal, [2]=UsrId, [3]=Rol, [4]=Carrera, [5]=Depto, [6]=Equipo,
         // [7]=TipoId, [8]=Identificacion, [9]=NumInterno, [10]=Nombre, [11]=Apellidos, [12]=Correo, [13]=Contra, [14]=Activo
         params = [g_InstitucionId, g_UsuarioId, usuarioId, rolId, carreraId, departamentoId, equipoId,

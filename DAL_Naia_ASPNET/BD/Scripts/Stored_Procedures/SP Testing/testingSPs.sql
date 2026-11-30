@@ -318,7 +318,95 @@ EXEC #Verificar N'4.15 La profesora desactivada intenta iniciar sesión', '-3'
 DELETE FROM #R
 INSERT INTO #R EXEC SP_ACTUALIZA_USUARIOS @Inst, @Laura, 2, @CarAdm, NULL, NULL, 1, '4-4444-4444', 'EMP-0003',
      N'Laura', N'Demo Profesora', @CorreoLau, NULL, 1, @Admin, @IP
-EXEC #Verificar N'4.16 Reactivarla desde el formulario de edición (@Activo = 1)', '>0'
+EXEC #Verificar N'4.16 Reactivarla desde el formulario de edición (@Activo = 1)', '>0' 
+EXEC #Verificar N'4.16 …'
+
+-- Duplicados al crear (4.2, 4.3 y 4.17) y al actualizar (4.18 a 4.20):
+--   correo = -1 · identificación = -8 · carné / N.º de empleado = -11
+-- Cada prueba repite UN solo dato de Carlos (creado en 4.1) para que solo falle esa validación.
+SET @CorreoMal = 'otro.carne@' + @Dominio
+DELETE FROM #R
+INSERT INTO #R EXEC SP_INSERTA_USUARIOS @Inst, 1, @CarIng, NULL, NULL, 1, '2-7777-7777', '2026-00001',
+     N'Otro', N'Carné', @CorreoMal, 'Clave123', @Admin, @IP
+EXEC #Verificar N'4.17 Otro usuario con el MISMO carné', '-11'
+
+DELETE FROM #R
+INSERT INTO #R EXEC SP_ACTUALIZA_USUARIOS @Inst, @Laura, 2, @CarAdm, NULL, NULL, 1, '4-4444-4444', 'EMP-0003',
+     N'Laura', N'Demo Profesora', @CorreoCar, NULL, 1, @Admin, @IP
+EXEC #Verificar N'4.18 Actualizar a la profesora con el correo de otro usuario', '-1'
+
+DELETE FROM #R
+INSERT INTO #R EXEC SP_ACTUALIZA_USUARIOS @Inst, @Laura, 2, @CarAdm, NULL, NULL, 1, '2-2222-2222', 'EMP-0003',
+     N'Laura', N'Demo Profesora', @CorreoLau, NULL, 1, @Admin, @IP
+EXEC #Verificar N'4.19 Actualizar a la profesora con la cédula de otro usuario', '-8'
+
+DELETE FROM #R
+INSERT INTO #R EXEC SP_ACTUALIZA_USUARIOS @Inst, @Laura, 2, @CarAdm, NULL, NULL, 1, '4-4444-4444', '2026-00001',
+     N'Laura', N'Demo Profesora', @CorreoLau, NULL, 1, @Admin, @IP
+EXEC #Verificar N'4.20 Actualizar a la profesora con el carné de otro usuario', '-11'
+
+-- ===== Regla de "Administración General" para el rol Administrativo (RolId 4) =====
+-- El SP IGNORA el DepartamentoId que recibe para el rol 4 y asigna "Administración General" de la universidad.
+-- Si ese departamento no existe o está desactivado, devuelve -12 y no guarda nada.
+-- Van DESPUÉS de 4.10 y 4.11: esas pruebas esperan que Ana sea la única administradora activa.
+DECLARE @AdmNuevo1 INT, @AdmNuevo2 INT, @Chk INT
+
+-- 4.21 / 4.22: se envía el departamento de Soporte, pero el administrativo debe quedar en Administración General
+SET @CorreoMal = 'admin.uno@' + @Dominio
+DELETE FROM #R
+INSERT INTO #R EXEC SP_INSERTA_USUARIOS @Inst, 4, NULL, @DepSop, NULL, 1, '5-1111-1111', 'ADM-0001',
+     N'Admin', N'Uno', @CorreoMal, 'Clave123', @Admin, @IP
+EXEC #Verificar N'4.21 Crear un administrativo enviando el departamento de Soporte (el SP lo ignora)', '>0'
+SELECT @AdmNuevo1 = Codigo FROM #R
+SET @Chk = ISNULL((SELECT CASE WHEN DepartamentoId = @DepAdmGen THEN 1 ELSE 0 END FROM Usuario WHERE UsuarioId = @AdmNuevo1), 0)
+EXEC #Verificar N'4.22 ...y quedó en Administración General', '1', @Chk
+
+-- 4.23 / 4.24: ni siquiera hace falta enviar departamento (antes era obligatorio y daba -4)
+SET @CorreoMal = 'admin.dos@' + @Dominio
+DELETE FROM #R
+INSERT INTO #R EXEC SP_INSERTA_USUARIOS @Inst, 4, NULL, NULL, NULL, 1, '5-2222-2222', 'ADM-0002',
+     N'Admin', N'Dos', @CorreoMal, 'Clave123', @Admin, @IP
+EXEC #Verificar N'4.23 Crear un administrativo SIN enviar departamento', '>0'
+SELECT @AdmNuevo2 = Codigo FROM #R
+SET @Chk = ISNULL((SELECT CASE WHEN DepartamentoId = @DepAdmGen THEN 1 ELSE 0 END FROM Usuario WHERE UsuarioId = @AdmNuevo2), 0)
+EXEC #Verificar N'4.24 ...y quedó en Administración General', '1', @Chk
+
+-- 4.25 / 4.26: un administrativo que estaba en otro departamento (datos antiguos) vuelve a Administración General
+UPDATE Usuario SET DepartamentoId = @DepSop WHERE UsuarioId = @AdmNuevo1   -- preparación: simula un administrador antiguo en Soporte
+SET @CorreoMal = 'admin.uno@' + @Dominio
+DELETE FROM #R
+INSERT INTO #R EXEC SP_ACTUALIZA_USUARIOS @Inst, @AdmNuevo1, 4, NULL, @DepSop, NULL, 1, '5-1111-1111', 'ADM-0001',
+     N'Admin', N'Uno', @CorreoMal, NULL, 1, @Admin, @IP
+EXEC #Verificar N'4.25 Actualizar a un administrativo que estaba en Soporte enviando Soporte', '>0'
+SET @Chk = ISNULL((SELECT CASE WHEN DepartamentoId = @DepAdmGen THEN 1 ELSE 0 END FROM Usuario WHERE UsuarioId = @AdmNuevo1), 0)
+EXEC #Verificar N'4.26 ...y volvió a Administración General', '1', @Chk
+
+-- 4.27 / 4.28: "Administración General" DESACTIVADA -> -12 y no se crea el usuario
+UPDATE Departamento SET Activo = 0 WHERE DepartamentoId = @DepAdmGen       -- preparación (se restablece más abajo)
+SET @CorreoMal = 'admin.tres@' + @Dominio
+DELETE FROM #R
+INSERT INTO #R EXEC SP_INSERTA_USUARIOS @Inst, 4, NULL, @DepSop, NULL, 1, '5-3333-3333', 'ADM-0003',
+     N'Admin', N'Tres', @CorreoMal, 'Clave123', @Admin, @IP
+EXEC #Verificar N'4.27 Crear un administrativo con "Administración General" desactivada', '-12'
+SET @Chk = (SELECT COUNT(*) FROM Usuario WHERE Correo = @CorreoMal)
+EXEC #Verificar N'4.28 ...y no se creó ningún usuario', '0', @Chk
+
+-- 4.29 / 4.30: "Administración General" INEXISTENTE (renombrada) -> -12 al actualizar y el usuario no cambia
+UPDATE Departamento SET Activo = 1, Nombre = N'AG-temporal' WHERE DepartamentoId = @DepAdmGen   -- preparación
+SET @CorreoMal = 'admin.dos@' + @Dominio
+DELETE FROM #R
+INSERT INTO #R EXEC SP_ACTUALIZA_USUARIOS @Inst, @AdmNuevo2, 4, NULL, @DepSop, NULL, 1, '5-2222-2222', 'ADM-0002',
+     N'Admin', N'Dos', @CorreoMal, NULL, 1, @Admin, @IP
+EXEC #Verificar N'4.29 Actualizar a un administrativo sin "Administración General" en la universidad', '-12'
+SET @Chk = ISNULL((SELECT CASE WHEN DepartamentoId = @DepAdmGen THEN 1 ELSE 0 END FROM Usuario WHERE UsuarioId = @AdmNuevo2), 0)
+EXEC #Verificar N'4.30 ...y el usuario conserva su departamento', '1', @Chk
+
+-- 4.31: se restablece el departamento y la misma actualización vuelve a funcionar (el -12 se resuelve creándolo o activándolo)
+UPDATE Departamento SET Nombre = N'Administración General', Activo = 1 WHERE DepartamentoId = @DepAdmGen
+DELETE FROM #R
+INSERT INTO #R EXEC SP_ACTUALIZA_USUARIOS @Inst, @AdmNuevo2, 4, NULL, @DepSop, NULL, 1, '5-2222-2222', 'ADM-0002',
+     N'Admin', N'Dos', @CorreoMal, NULL, 1, @Admin, @IP
+EXEC #Verificar N'4.31 Restablecida "Administración General", la actualización vuelve a funcionar', '>0'
 
 ---------------------------------------- 5. UN TIQUETE DE PRINCIPIO A FIN ----------------------------------------
 -- Carlos inicia sesión y reporta que no tiene internet en el laboratorio

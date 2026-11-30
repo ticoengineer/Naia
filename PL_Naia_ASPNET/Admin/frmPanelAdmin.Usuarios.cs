@@ -173,17 +173,29 @@ namespace PL_Naia_ASPNET.Admin
                 if (obj_DAL.sValorScalar == null)
                     return "0<SPLITER>No se pudo conectar con la base de datos.";
 
+                // Codigos de SP_INSERTA_USUARIOS (el detalle esta en el encabezado de storedProcedures_Script.sql y en el README):
+                //   >0 exito (UsuarioId)   0 error inesperado   -1 correo duplicado   -3 sin permisos   -4 dato invalido
+                //   -5 limite de usuarios del plan   -7 correo de otro dominio   -8 identificacion duplicada
+                //   -11 carne / N.o de empleado duplicado   -12 falta el departamento "Administracion General" activo (regla del Administrativo)
+                // Un codigo negativo que no este aqui NUNCA se muestra como exito: el default solo acepta un entero mayor que cero.
                 switch (obj_DAL.sValorScalar)
                 {
-					case "-1": return "-1<SPLITER>Ya existe un usuario con ese correo o numero interno.";
+					case "-1": return "-1<SPLITER>Ya existe un usuario con ese correo.";
 					case "-7": return "-7<SPLITER>El correo debe pertenecer al dominio de la universidad.";
 					case "-8": return "-8<SPLITER>Ya existe un usuario con esa identificacion.";
+					case "-11": return "-11<SPLITER>Ya existe un usuario con ese carne o numero de empleado.";
+					case "-12": return "-12<SPLITER>No existe un departamento Administración General activo en esta institución. Debe crearse o activarse antes de registrar o actualizar un usuario administrador.";
 					case "-3": return "-3<SPLITER>No tienes permisos para crear usuarios.";
                     case "-4": return "-4<SPLITER>Hay campos obligatorios vacios o datos invalidos.";
                     case "-5": return "-5<SPLITER>Se alcanzo el limite de usuarios del plan.";
 					case "0":  return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
                     default:
-                        return obj_DAL.sValorScalar + "<SPLITER>El usuario se registro correctamente.";
+                        // Solo un numero positivo (el UsuarioId) es exito. Cualquier otro valor (un codigo negativo
+                        // que este switch no conoce, un vacio, un texto) nunca debe mostrarse como exito.
+                        int iResultado;
+                        if (int.TryParse(obj_DAL.sValorScalar, out iResultado) && iResultado > 0)
+                            return obj_DAL.sValorScalar + "<SPLITER>El usuario se registro correctamente.";
+                        return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
                 }
             }
             catch (Exception)
@@ -197,6 +209,13 @@ namespace PL_Naia_ASPNET.Admin
         {
             try
             {
+                // [14]=Activo debe ser exactamente "true" o "false". Convert.ToBoolean(null) devuelve false
+                // sin error y desactivaria al usuario. Se valida ANTES de armar la entidad y de llamar a la
+                // BLL: si falla, el SP nunca se ejecuta, asi que no hay actualizacion ni fila de auditoria.
+                string sActivo = obj_Parametros_JS[14];
+                if (sActivo != "true" && sActivo != "false")
+                    return "-4<SPLITER>Hay campos obligatorios vacios o datos invalidos.";
+
                 cls_Usuarios_DAL obj_DAL = new cls_Usuarios_DAL();
                 cls_Usuarios_BLL obj_BLL = new cls_Usuarios_BLL();
 
@@ -225,21 +244,34 @@ namespace PL_Naia_ASPNET.Admin
                 if (obj_DAL.sValorScalar == null)
                     return "0<SPLITER>No se pudo conectar con la base de datos.";
 
+                // Codigos de SP_ACTUALIZA_USUARIOS (el detalle esta en el encabezado de storedProcedures_Script.sql y en el README):
+                //   >0 exito (UsuarioId)   0 error inesperado   -1 correo duplicado   -2 usuario no existe   -3 sin permisos   -4 dato invalido
+                //   -5 limite del plan (tambien al reactivar)   -7 correo de otro dominio   -8 identificacion duplicada
+                //   -9 unico administrador activo   -10 propia cuenta   -11 carne / N.o de empleado duplicado
+                //   -12 falta el departamento "Administracion General" activo   (-6 ya no lo emite este SP; se conserva por seguridad)
+                // Un codigo negativo que no este aqui NUNCA se muestra como exito: el default solo acepta un entero mayor que cero.
                 switch (obj_DAL.sValorScalar)
                 {
-					case "-1": return "-1<SPLITER>Ya existe un usuario con ese correo o numero interno.";
+					case "-1": return "-1<SPLITER>Ya existe un usuario con ese correo.";
 					case "-6": return "-6<SPLITER>No se puede realizar esa accion.";
 					case "-7": return "-7<SPLITER>El correo debe pertenecer al dominio de la universidad.";
 					case "-8": return "-8<SPLITER>Ya existe un usuario con esa identificacion.";
+					case "-11": return "-11<SPLITER>Ya existe un usuario con ese carne o numero de empleado.";
 					case "-9": return "-9<SPLITER>No se puede desactivar ni cambiar el rol del unico administrador activo.";
 					case "-10": return "-10<SPLITER>No puedes cambiar tu propio rol ni desactivar tu propia cuenta.";
+					case "-12": return "-12<SPLITER>No existe un departamento Administración General activo en esta institución. Debe crearse o activarse antes de registrar o actualizar un usuario administrador.";
 					case "-2": return "-2<SPLITER>El usuario no fue encontrado.";
                     case "-3": return "-3<SPLITER>No tienes permisos para modificar usuarios.";
                     case "-4": return "-4<SPLITER>Hay campos obligatorios vacios o datos invalidos.";  
                     case "-5": return "-5<SPLITER>Se alcanzo el limite de usuarios del plan.";
 					case "0":  return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
                     default:
-                        return obj_DAL.sValorScalar + "<SPLITER>El usuario se actualizo correctamente.";
+                        // Solo un numero positivo (el UsuarioId) es exito. Cualquier otro valor (un codigo negativo
+                        // que este switch no conoce, un vacio, un texto) nunca debe mostrarse como exito.
+                        int iResultado;
+                        if (int.TryParse(obj_DAL.sValorScalar, out iResultado) && iResultado > 0)
+                            return obj_DAL.sValorScalar + "<SPLITER>El usuario se actualizo correctamente.";
+                        return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
                 }
             }
             catch (Exception)
@@ -266,6 +298,10 @@ namespace PL_Naia_ASPNET.Admin
                 if (obj_DAL.sValorScalar == null)
                     return "0<SPLITER>No se pudo conectar con la base de datos.";
 
+                // Codigos de SP_ELIMINA_USUARIOS (desactiva, no borra; el detalle esta en el encabezado de storedProcedures_Script.sql y en el README):
+                //   >0 exito (UsuarioId)   0 error inesperado   -2 usuario no existe   -3 sin permisos   -6 ya estaba desactivado
+                //   -9 unico administrador activo (se revisa ANTES que -10)   -10 propia cuenta
+                // Un codigo negativo que no este aqui NUNCA se muestra como exito: el default solo acepta un entero mayor que cero.
                 switch (obj_DAL.sValorScalar)
                 {
                     case "-2": return "-2<SPLITER>El usuario no fue encontrado.";
@@ -275,7 +311,12 @@ namespace PL_Naia_ASPNET.Admin
 					case "-10": return "-10<SPLITER>No puedes desactivar tu propia cuenta.";
 					case "0":  return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
                     default:
-                        return obj_DAL.sValorScalar + "<SPLITER>El usuario se desactivo correctamente.";
+                        // Solo un numero positivo (el UsuarioId) es exito. Cualquier otro valor (un codigo negativo
+                        // que este switch no conoce, un vacio, un texto) nunca debe mostrarse como exito.
+                        int iResultado;
+                        if (int.TryParse(obj_DAL.sValorScalar, out iResultado) && iResultado > 0)
+                            return obj_DAL.sValorScalar + "<SPLITER>El usuario se desactivo correctamente.";
+                        return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
                 }
             }
             catch (Exception)
