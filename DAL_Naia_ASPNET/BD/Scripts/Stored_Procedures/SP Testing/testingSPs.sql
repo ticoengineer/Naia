@@ -318,8 +318,7 @@ EXEC #Verificar N'4.15 La profesora desactivada intenta iniciar sesión', '-3'
 DELETE FROM #R
 INSERT INTO #R EXEC SP_ACTUALIZA_USUARIOS @Inst, @Laura, 2, @CarAdm, NULL, NULL, 1, '4-4444-4444', 'EMP-0003',
      N'Laura', N'Demo Profesora', @CorreoLau, NULL, 1, @Admin, @IP
-EXEC #Verificar N'4.16 Reactivarla desde el formulario de edición (@Activo = 1)', '>0' 
-EXEC #Verificar N'4.16 …'
+EXEC #Verificar N'4.16 Reactivarla desde el formulario de edición (@Activo = 1)', '>0'
 
 -- Duplicados al crear (4.2, 4.3 y 4.17) y al actualizar (4.18 a 4.20):
 --   correo = -1 · identificación = -8 · carné / N.º de empleado = -11
