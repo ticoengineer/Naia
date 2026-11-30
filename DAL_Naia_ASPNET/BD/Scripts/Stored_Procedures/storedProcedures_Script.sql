@@ -43,11 +43,20 @@
    ------------------------------------------------------------------------------------------------
       > 0  Éxito. Es el Id del registro creado o modificado.
        -1  Duplicado. Ya existe un registro con ese nombre / correo / identificación.
+           (En Usuarios este código significa SOLO correo duplicado: la identificación y el carné tienen -8 y -11.)
        -2  El registro no existe (o no es de esta universidad).
        -3  Sin permisos para esa acción.
        -4  Dato inválido o vacío (el motivo exacto queda en Auditoría).
        -5  Se alcanzó el límite de usuarios del plan.
-       -6  Regla del negocio (ej. desactivar al único administrador, editar un tiquete cerrado).
+       -6  Regla del negocio (ej. desactivar algo que ya está desactivado, desactivar un catálogo que aún tiene
+           usuarios activos, editar un tiquete cerrado).
+       -7  [Usuarios] El correo no pertenece al dominio de la universidad.
+       -8  [Usuarios] Identificación duplicada (mismo tipo y número dentro de la universidad).
+       -9  [Usuarios] Único administrador activo: no se le puede desactivar ni quitarle el rol.
+      -10  [Usuarios] Propia cuenta: no se puede desactivar ni cambiar el propio rol.
+      -11  [Usuarios] Carné / N.º de empleado duplicado dentro de la universidad.
+      -12  [Usuarios] No existe un departamento "Administración General" activo en la universidad.
+           Todo Administrativo (RolId 4) se asigna a ese departamento: el SP IGNORA el DepartamentoId recibido.
         0  Error inesperado (cayó en el CATCH; el mensaje técnico queda en Auditoría).
 
    Ejemplo en la capa de datos (C#):
@@ -2610,6 +2619,14 @@ AS BEGIN
 	BEGIN TRY
 		SET @Correo = LOWER(LTRIM(RTRIM(@Correo)))
 
+		-- Regla de negocio: todo Administrativo (RolId = 4) pertenece a "Administración General" de SU universidad.
+		-- El DepartamentoId que mande el navegador se IGNORA: el SP decide. Se usa SET con subconsulta (no SELECT @var = ...)
+		-- para que, si el departamento no existe o está desactivado, el resultado sea NULL y no se conserve el valor del cliente.
+		-- (UQ_Departamento_Nombre garantiza que la subconsulta devuelve como máximo una fila.)
+		IF @RolId = 4
+			SET @DepartamentoId = (SELECT DepartamentoId FROM Departamento
+			                       WHERE InstitucionId = @InstitucionId AND Nombre = N'Administración General' AND Activo = 1)
+
 		---------------------------------------- VALIDACIONES ----------------------------------------
 		IF NOT EXISTS (SELECT 1 FROM Usuario USR INNER JOIN Rol ROL ON ROL.RolId = USR.RolId
 		               WHERE USR.UsuarioId = @IdUsuarioGlobal AND USR.InstitucionId = @InstitucionId
@@ -2627,6 +2644,10 @@ AS BEGIN
 		ELSE IF NOT EXISTS (SELECT 1 FROM TipoIdentificacion WHERE TipoIdentificacionId=@TipoIdentificacionId)
 			SELECT @Codigo = -4, @Motivo = N'El tipo de identificación no es válido.'
 
+		-- Administrativo sin su departamento fijo (no existe o está desactivado): no se guarda nada inconsistente.
+		ELSE IF @RolId = 4 AND @DepartamentoId IS NULL
+			SELECT @Codigo = -12, @Motivo = N'No existe un departamento Administración General activo en esta institución.'
+
 		ELSE IF (@RolId IN (1,2) AND (@CarreraId IS NULL OR @DepartamentoId IS NOT NULL))
 		     OR (@RolId IN (3,4) AND (@DepartamentoId IS NULL OR @CarreraId IS NOT NULL))
 			SELECT @Codigo = -4, @Motivo = N'Estudiante y Profesor llevan carrera; Soporte técnico y Administrativo llevan departamento.'
@@ -2635,7 +2656,7 @@ AS BEGIN
 			SELECT @Codigo = -4, @Motivo = N'Solo el rol Soporte técnico puede pertenecer a un equipo.'
 
 		ELSE IF NOT EXISTS (SELECT 1 FROM Institucion WHERE InstitucionId = @InstitucionId AND @Correo LIKE '%@' + DominioCorreo)
-			SELECT @Codigo = -4, @Motivo = N'El correo no pertenece al dominio de la universidad.'
+			SELECT @Codigo = -7, @Motivo = N'El correo no pertenece al dominio de la universidad.'
 
 		ELSE IF @CarreraId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Carrera WHERE CarreraId=@CarreraId AND InstitucionId=@InstitucionId AND Activo=1)
 			SELECT @Codigo = -4, @Motivo = N'La carrera no es válida.'
@@ -2650,10 +2671,10 @@ AS BEGIN
 			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con ese correo.'
 
 		ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND TipoIdentificacionId=@TipoIdentificacionId AND Identificacion=@Identificacion)
-			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con esa identificación.'
+			SELECT @Codigo = -8, @Motivo = N'Ya existe un usuario con esa identificación.'
 
 		ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND NumeroInterno=@NumeroInterno)
-			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con ese carné o número de empleado.'
+			SELECT @Codigo = -11, @Motivo = N'Ya existe un usuario con ese carné o número de empleado.'
 
 		ELSE
 		BEGIN
@@ -2772,6 +2793,14 @@ AS BEGIN
 
 		SET @Correo = LOWER(LTRIM(RTRIM(@Correo)))
 
+		-- Regla de negocio: todo Administrativo (RolId = 4) pertenece a "Administración General" de SU universidad.
+		-- El DepartamentoId que mande el navegador se IGNORA: el SP decide. Se usa SET con subconsulta (no SELECT @var = ...)
+		-- para que, si el departamento no existe o está desactivado, el resultado sea NULL y no se conserve el valor del cliente.
+		-- (UQ_Departamento_Nombre garantiza que la subconsulta devuelve como máximo una fila.)
+		IF @RolId = 4
+			SET @DepartamentoId = (SELECT DepartamentoId FROM Departamento
+			                       WHERE InstitucionId = @InstitucionId AND Nombre = N'Administración General' AND Activo = 1)
+
 		SELECT @AntRolId = USR.RolId,                      @AntRol = ROL.Nombre,
 		       @AntCarreraId = USR.CarreraId,              @AntCarrera = CAR.Nombre,
 		       @AntDepartamentoId = USR.DepartamentoId,    @AntDepartamento = DEP.Nombre,
@@ -2805,6 +2834,10 @@ AS BEGIN
 		ELSE IF NOT EXISTS (SELECT 1 FROM TipoIdentificacion WHERE TipoIdentificacionId=@TipoIdentificacionId)
 			SELECT @Codigo = -4, @Motivo = N'El tipo de identificación no es válido.'
 
+		-- Administrativo sin su departamento fijo (no existe o está desactivado): no se guarda nada inconsistente.
+		ELSE IF @RolId = 4 AND @DepartamentoId IS NULL
+			SELECT @Codigo = -12, @Motivo = N'No existe un departamento Administración General activo en esta institución.'
+
 		ELSE IF (@RolId IN (1,2) AND (@CarreraId IS NULL OR @DepartamentoId IS NOT NULL))
 		     OR (@RolId IN (3,4) AND (@DepartamentoId IS NULL OR @CarreraId IS NOT NULL))
 			SELECT @Codigo = -4, @Motivo = N'Estudiante y Profesor llevan carrera; Soporte técnico y Administrativo llevan departamento.'
@@ -2813,7 +2846,7 @@ AS BEGIN
 			SELECT @Codigo = -4, @Motivo = N'Solo el rol Soporte técnico puede pertenecer a un equipo.'
 
 		ELSE IF NOT EXISTS (SELECT 1 FROM Institucion WHERE InstitucionId = @InstitucionId AND @Correo LIKE '%@' + DominioCorreo)
-			SELECT @Codigo = -4, @Motivo = N'El correo no pertenece al dominio de la universidad.'
+			SELECT @Codigo = -7, @Motivo = N'El correo no pertenece al dominio de la universidad.'
 
 		ELSE IF @CarreraId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Carrera WHERE CarreraId=@CarreraId AND InstitucionId=@InstitucionId AND Activo=1)
 			SELECT @Codigo = -4, @Motivo = N'La carrera no es válida.'
@@ -2829,20 +2862,21 @@ AS BEGIN
 
 		ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND TipoIdentificacionId=@TipoIdentificacionId
 		                AND Identificacion=@Identificacion AND UsuarioId<>@UsuarioId)
-			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con esa identificación.'
+			SELECT @Codigo = -8, @Motivo = N'Ya existe un usuario con esa identificación.'
 
 		ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND NumeroInterno=@NumeroInterno AND UsuarioId<>@UsuarioId)
-			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con ese carné o número de empleado.'
+			SELECT @Codigo = -11, @Motivo = N'Ya existe un usuario con ese carné o número de empleado.'
 
-		-- Un administrador no puede cambiarse su propio rol ni desactivarse
-		ELSE IF @UsuarioId = @IdUsuarioGlobal AND (@RolId <> @AntRolId OR @Activo = 0)
-			SELECT @Codigo = -6, @Motivo = N'No puede cambiar su propio rol ni desactivar su propia cuenta.'
+        -- Siempre debe quedar al menos un administrador activo.
+        -- Se revisa ANTES que "propia cuenta": si el único administrador intenta quitarse
+        -- el rol o desactivarse, el mensaje correcto es este.
+        ELSE IF @AntRolId = 4 AND @AntActivo = 1 AND (@RolId <> 4 OR @Activo = 0)
+             AND (SELECT COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND RolId=4 AND Activo=1) <= 1
+            SELECT @Codigo = -9, @Motivo = N'No se puede quitar al único administrador activo.'
 
-		-- Siempre debe quedar al menos un administrador activo
-		ELSE IF @AntRolId = 4 AND @AntActivo = 1 AND (@RolId <> 4 OR @Activo = 0)
-		     AND (SELECT COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND RolId=4 AND Activo=1) <= 1
-			SELECT @Codigo = -6, @Motivo = N'No se puede quitar al único administrador activo.'
-
+        -- Un administrador no puede cambiarse su propio rol ni desactivarse
+        ELSE IF @UsuarioId = @IdUsuarioGlobal AND (@RolId <> @AntRolId OR @Activo = 0)
+            SELECT @Codigo = -10, @Motivo = N'No puede cambiar su propio rol ni desactivar su propia cuenta.'
 		-- Si se reactiva, se revisa el límite del plan
 		ELSE IF @AntActivo = 0 AND @Activo = 1
 		BEGIN
@@ -2974,11 +3008,11 @@ AS BEGIN
 		ELSE IF @Activo = 0
 			SELECT @Codigo = -6, @Motivo = N'El usuario ya está desactivado.'
 
-		ELSE IF @UsuarioId = @IdUsuarioGlobal
-			SELECT @Codigo = -6, @Motivo = N'No puede desactivar su propia cuenta.'
-
 		ELSE IF @RolId = 4 AND (SELECT COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND RolId=4 AND Activo=1) <= 1
-			SELECT @Codigo = -6, @Motivo = N'No se puede desactivar al único administrador activo.'
+			SELECT @Codigo = -9, @Motivo = N'No se puede desactivar al único administrador activo.'
+
+		ELSE IF @UsuarioId = @IdUsuarioGlobal
+			SELECT @Codigo = -10, @Motivo = N'No puede desactivar su propia cuenta.'
 
 		---------------------------------------- SI NO PASA LAS VALIDACIONES ----------------------------------------
 		IF @Codigo < 0
