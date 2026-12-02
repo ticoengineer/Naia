@@ -21,7 +21,7 @@
     <title>Panel del administrador | Naia</title>
 
     <link rel="stylesheet" href="CSS/panel.css" />
-    <link rel="stylesheet" href="CSS/panel-admin.css?v=4" />
+    <link rel="stylesheet" href="CSS/panel-admin.css?v=5" />
 </head>
 
 <!-- data-roles: 4 Administrativo (lo revisa Sesion.js) -->
@@ -176,6 +176,7 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="../JavaScript/jquery.cookie.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
 <!-- Sesión: valida cookies, rol, datos del usuario y cierre de sesión -->
 <script src="../JavaScript/Sesion.js?v=2"></script>
@@ -187,9 +188,9 @@
 <script src="JS/Departamentos.js?v=4"></script>
 <script src="JS/Equipos.js?v=6"></script>
 <script src="JS/Usuarios.js?v=3"></script>
-<script src="JS/Auditoria.js?v=3"></script>
-<script src="JS/Configuracion.js?v=3"></script>
-<script src="JS/Resumen.js?v=3"></script>
+<script src="JS/Auditoria.js?v=4"></script>
+<script src="JS/Configuracion.js?v=4"></script>
+<script src="JS/Resumen.js?v=4"></script>
 <script src="JS/Miembros.js?v=1"></script>
 <script src="JS/Panel.js"></script>
 

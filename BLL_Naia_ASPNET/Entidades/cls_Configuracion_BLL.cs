@@ -19,7 +19,6 @@ namespace BLL_Naia_ASPNET.Entidades
                 obj.dtParametros = null;
                 obj.dtParametros = obj_BD_BLL.ObtieneDTParametros(obj.dtParametros);
                 obj.dtParametros.Rows.Add("@InstitucionId", "1", obj.iInstitucionId);
-                obj.dtParametros.Rows.Add("@IdUsuarioGlobal", "1", obj.iIdUsuarioGlobal);
 
                 obj_BD_DAL.sNomSP = ConfigurationManager.AppSettings["SP_INFO_INSTITUCION"];
                 obj_BD_DAL.sNomTabla = "Institucion";

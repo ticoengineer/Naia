@@ -23,7 +23,7 @@ namespace PL_Naia_ASPNET.Admin
                 obj_BLL.Info_Institucion(ref obj_DAL);
 
                 if (!string.IsNullOrEmpty(obj_DAL.sMSJError))
-                    return new List<Dictionary<string, string>>();
+                    return new { Error = obj_DAL.sMSJError };
 
                 List<Dictionary<string, string>> lista = new List<Dictionary<string, string>>();
                 foreach (System.Data.DataRow fila in obj_DAL.dtDatos.Rows)
@@ -35,9 +35,9 @@ namespace PL_Naia_ASPNET.Admin
                 }
                 return lista;
             }
-            catch
+            catch (Exception ex)
             {
-                return new List<Dictionary<string, string>>();
+                return new { Error = ex.Message };
             }
         }
 
@@ -96,7 +96,7 @@ namespace PL_Naia_ASPNET.Admin
                 obj_BLL.Listar_Planes(ref obj_DAL);
 
                 if (!string.IsNullOrEmpty(obj_DAL.sMSJError))
-                    return new List<Dictionary<string, string>>();
+                    return new { Error = obj_DAL.sMSJError };
 
                 List<Dictionary<string, string>> lista = new List<Dictionary<string, string>>();
                 foreach (System.Data.DataRow fila in obj_DAL.dtDatos.Rows)
@@ -108,9 +108,9 @@ namespace PL_Naia_ASPNET.Admin
                 }
                 return lista;
             }
-            catch
+            catch (Exception ex)
             {
-                return new List<Dictionary<string, string>>();
+                return new { Error = ex.Message };
             }
         }
     }
