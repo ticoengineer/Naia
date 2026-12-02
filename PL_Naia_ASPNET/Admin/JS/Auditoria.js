@@ -25,7 +25,7 @@ function aud_Listar() {
             aud_RenderTabla(r.d);
         },
         error: function () {
-            $("#aud_tbody").html('<tr><td colspan="8" class="admin-table__loading">Error al cargar auditoria</td></tr>');
+            $("#aud_tbody").html('<tr><td colspan="8" class="admin-table__loading">Error al cargar auditoría</td></tr>');
         }
     });
 }
@@ -69,7 +69,7 @@ function aud_Filtrar() {
             aud_RenderTabla(r.d);
         },
         error: function () {
-            $("#aud_tbody").html('<tr><td colspan="8" class="admin-table__loading">Error al filtrar auditoria</td></tr>');
+            $("#aud_tbody").html('<tr><td colspan="8" class="admin-table__loading">Error al filtrar auditoría</td></tr>');
         }
     });
 }

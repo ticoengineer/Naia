@@ -12,7 +12,7 @@
     <!-- ====== Encabezado de la seccion ====== -->
     <div class="admin-section__header">
         <div>
-            <h2 class="admin-section__title">Auditoria</h2>
+            <h2 class="admin-section__title">Auditoría</h2>
             <p class="admin-section__subtitle">Registro de todas las acciones realizadas en el sistema.</p>
         </div>
     </div>
@@ -37,21 +37,21 @@
                 </div>
 
                 <div class="field">
-                    <label class="field__label" for="aud_seccion">Seccion</label>
+                    <label class="field__label" for="aud_seccion">Sección</label>
                     <div class="select">
                         <select id="aud_seccion" class="select__control">
                             <option value="">-- Todas --</option>
                             <option value="Tiquetes">Tiquetes</option>
                             <option value="Usuarios">Usuarios</option>
-                            <option value="Catalogos">Catalogos</option>
-                            <option value="Configuracion">Configuracion</option>
+                            <option value="Catálogos">Catálogos</option>
+                            <option value="Configuración">Configuración</option>
                             <option value="Seguridad">Seguridad</option>
                         </select>
                     </div>
                 </div>
 
                 <div class="field">
-                    <label class="field__label" for="aud_accion">Accion</label>
+                    <label class="field__label" for="aud_accion">Acción</label>
                     <div class="select">
                         <select id="aud_accion" class="select__control">
                             <option value="">-- Todas --</option>
@@ -60,8 +60,8 @@
                             <option value="Desactivar">Desactivar</option>
                             <option value="Asignar">Asignar</option>
                             <option value="CambiarEstado">Cambio de estado</option>
-                            <option value="InicioSesion">Inicio de sesion</option>
-                            <option value="CierreSesion">Cierre de sesion</option>
+                            <option value="InicioSesion">Inicio de sesión</option>
+                            <option value="CierreSesion">Cierre de sesión</option>
                         </select>
                     </div>
                 </div>
@@ -101,8 +101,8 @@
                 <tr>
                     <th>Fecha/Hora</th>
                     <th>Usuario</th>
-                    <th>Accion</th>
-                    <th>Seccion</th>
+                    <th>Acción</th>
+                    <th>Sección</th>
                     <th>Elemento</th>
                     <th>Detalle</th>
                     <th>Resultado</th>
@@ -111,7 +111,7 @@
             </thead>
             <tbody id="aud_tbody">
                 <tr>
-                    <td colspan="8" class="admin-table__loading">Cargando auditoria...</td>
+                    <td colspan="8" class="admin-table__loading">Cargando auditoría...</td>
                 </tr>
             </tbody>
         </table>

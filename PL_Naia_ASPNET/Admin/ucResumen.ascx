@@ -47,12 +47,20 @@
 
     </div>
 
+    <!-- ====== Gráfica donut de tiquetes ====== -->
+    <div class="admin-card" style="margin-bottom: 1.5rem;">
+        <h3 class="admin-card__title">Distribución de tiquetes</h3>
+        <div style="max-width: 320px; margin: 0 auto;">
+            <canvas id="res_chartDonut"></canvas>
+        </div>
+    </div>
+
     <!-- ====== Tarjeta de usuarios vs plan ====== -->
     <div class="admin-card" style="margin-bottom: 1.5rem;">
         <h3 class="admin-card__title">Usuarios activos vs plan</h3>
         <div class="form__grid">
             <div class="field">
-                <label class="field__label">Institucion</label>
+                <label class="field__label">Institución</label>
                 <div class="input">
                     <input id="res_institucion" class="input__control" type="text" disabled />
                 </div>
@@ -64,7 +72,7 @@
                 </div>
             </div>
             <div class="field">
-                <label class="field__label">Usuarios activos / Limite</label>
+                <label class="field__label">Usuarios activos / Límite</label>
                 <div class="input">
                     <input id="res_usuarios" class="input__control" type="text" disabled />
                 </div>
@@ -85,8 +93,8 @@
                 <tr>
                     <th>Fecha/Hora</th>
                     <th>Usuario</th>
-                    <th>Accion</th>
-                    <th>Seccion</th>
+                    <th>Acción</th>
+                    <th>Sección</th>
                     <th>Resultado</th>
                 </tr>
             </thead>

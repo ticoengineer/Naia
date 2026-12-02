@@ -12,8 +12,8 @@
     <!-- ====== Encabezado de la seccion ====== -->
     <div class="admin-section__header">
         <div>
-            <h2 class="admin-section__title">Configuracion</h2>
-            <p class="admin-section__subtitle">Datos generales de la institucion y plan contratado.</p>
+            <h2 class="admin-section__title">Configuración</h2>
+            <p class="admin-section__subtitle">Datos generales de la institución y plan contratado.</p>
         </div>
         <button id="btnCfgGuardar" class="btn btn--primary" type="button" onclick="cfg_Guardar()">
             Guardar cambios
@@ -22,14 +22,14 @@
 
     <!-- ====== Informacion de la Institucion ====== -->
     <div class="admin-card">
-        <h3 class="admin-card__title">Informacion de la institucion</h3>
+        <h3 class="admin-card__title">Información de la institución</h3>
 
         <div class="form__grid">
             <div class="field">
                 <label class="field__label" for="cfg_nombre">Nombre <span class="required">*</span></label>
                 <div class="input">
                     <input id="cfg_nombre" class="input__control" type="text" maxlength="100"
-                           placeholder="Nombre de la institucion" />
+                           placeholder="Nombre de la institución" />
                 </div>
             </div>
 
@@ -59,14 +59,14 @@
             </div>
 
             <div class="field">
-                <label class="field__label" for="cfg_usuarios">Usuarios activos / Max</label>
+                <label class="field__label" for="cfg_usuarios">Usuarios activos / Máx</label>
                 <div class="input">
                     <input id="cfg_usuarios" class="input__control" type="text" disabled />
                 </div>
             </div>
 
             <div class="field">
-                <label class="field__label" for="cfg_fechaCreacion">Fecha de creacion</label>
+                <label class="field__label" for="cfg_fechaCreacion">Fecha de creación</label>
                 <div class="input">
                     <input id="cfg_fechaCreacion" class="input__control" type="text" disabled />
                 </div>
@@ -87,7 +87,7 @@
             </div>
 
             <div class="field">
-                <label class="field__label" for="cfg_planMaxUsuarios">Max usuarios</label>
+                <label class="field__label" for="cfg_planMaxUsuarios">Máx usuarios</label>
                 <div class="input">
                     <input id="cfg_planMaxUsuarios" class="input__control" type="text" disabled />
                 </div>

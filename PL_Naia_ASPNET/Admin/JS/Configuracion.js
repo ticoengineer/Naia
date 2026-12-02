@@ -26,6 +26,12 @@ function cfg_CargarPlanes(callback) {
         contentType: "application/json; charset=utf-8",
         dataType: "json",
         success: function (r) {
+            if (r.d && r.d.Error) {
+                console.error("ListarPlanes: " + r.d.Error);
+                $("#cfg_plan").html('<option value="">Error al cargar planes</option>');
+                if (callback) callback();
+                return;
+            }
             var sel = $("#cfg_plan");
             sel.empty();
             var datos = r.d;
@@ -55,6 +61,11 @@ function cfg_CargarInfo() {
         dataType: "json",
         success: function (r) {
             var datos = r.d;
+            if (datos && datos.Error) {
+                console.error("InfoInstitucion: " + datos.Error);
+                Swal.fire('Error', 'Error al cargar datos: ' + datos.Error, 'error');
+                return;
+            }
             if (datos && datos.length > 0) {
                 var d = datos[0];
                 cfg_datosInstitucion = d;
@@ -63,17 +74,17 @@ function cfg_CargarInfo() {
                 $("#cfg_siglas").val(d.Siglas || '');
                 $("#cfg_plan").val(d.PlanId || '');
                 $("#cfg_dominio").val(d.DominioCorreo || '');
-                $("#cfg_usuarios").val((d.UsuariosActivos || '0') + ' / ' + (d.MaxUsuarios || '0'));
+                $("#cfg_usuarios").val((d.UsuariosActivos || '0') + ' / ' + (d.MaxUsuarios || 'Ilimitado'));
                 $("#cfg_fechaCreacion").val(d.FechaCreacion || '');
 
                 // Detalle del plan
                 $("#cfg_planNombre").val(d.NombrePlan || '');
-                $("#cfg_planMaxUsuarios").val(d.MaxUsuarios || '');
+                $("#cfg_planMaxUsuarios").val(d.MaxUsuarios || 'Ilimitado');
                 $("#cfg_planPrecio").val(d.PrecioMensual ? ('$' + d.PrecioMensual) : '');
             }
         },
         error: function () {
-            Swal.fire('Error', 'No se pudo cargar la informacion de la institucion', 'error');
+            Swal.fire('Error', 'No se pudo cargar la información de la institución', 'error');
         }
     });
 }
@@ -87,15 +98,15 @@ function cfg_Guardar() {
     var planId  = $("#cfg_plan").val();
 
     if (!nombre) {
-        Swal.fire('Atencion', 'El nombre de la institucion es obligatorio', 'warning');
+        Swal.fire('Atención', 'El nombre de la institución es obligatorio', 'warning');
         return;
     }
     if (!siglas) {
-        Swal.fire('Atencion', 'Las siglas son obligatorias', 'warning');
+        Swal.fire('Atención', 'Las siglas son obligatorias', 'warning');
         return;
     }
     if (!planId) {
-        Swal.fire('Atencion', 'Debe seleccionar un plan', 'warning');
+        Swal.fire('Atención', 'Debe seleccionar un plan', 'warning');
         return;
     }
 
@@ -120,14 +131,14 @@ function cfg_Guardar() {
             var mensaje = partes[1];
 
             if (codigo > 0) {
-                Swal.fire('Exito', mensaje, 'success');
+                Swal.fire('Éxito', mensaje, 'success');
                 cfg_CargarInfo();
             } else {
                 Swal.fire('Error', mensaje, 'error');
             }
         },
         error: function () {
-            Swal.fire('Error', 'Error al guardar configuracion', 'error');
+            Swal.fire('Error', 'Error al guardar configuración', 'error');
         }
     });
 }
