@@ -15,7 +15,7 @@ window.Usuarios_AlAbrir = function () {
 function Usuarios_CargarDropdowns(callback) {
     if (!ValidarSesion()) return;
 
-    var pendientes = 4;
+    var pendientes = 5;
     var listo = function () { pendientes--; if (pendientes === 0 && callback) callback(); };
 
     // Roles
@@ -98,10 +98,11 @@ function Usuarios_CargarDropdowns(callback) {
             ddl.find("option:gt(0)").remove();
             var datos = r.d || [];
             for (var i = 0; i < datos.length; i++) {
-                if (datos[i].Activo === "True")
-                    ddl.append('<option value="' + datos[i].EquipoId + '">' + datos[i].Equipo + '</option>');
+                ddl.append(new Option(datos[i].Equipo, datos[i].EquipoId));
             }
-        }
+            listo();
+        },
+        error: listo
     });
 }
 
@@ -166,13 +167,26 @@ function Usuarios_RenderTabla(datos) {
             '<td>' + carreraDep + '</td>' +
             '<td>' + u.NumeroInterno + '</td>' +
             '<td><span class="' + claseEstado + '">' + estadoTexto + '</span></td>' +
-            '<td class="acciones">' +
-                '<button type="button" class="btn btn-sm btn-editar" onclick="Usuarios_Editar(' + u.UsuarioId + ')" title="Editar"><i class="fa fa-pencil"></i></button> ' +
-                '<button type="button" class="btn btn-sm btn-eliminar" onclick="Usuarios_Eliminar(' + u.UsuarioId + ', \'' + u.NombreCompleto.replace(/'/g, "\\'") + '\')" title="Desactivar"><i class="fa fa-trash"></i></button>' +
+            '<td class="admin-table__actions-col">' +
+            '<button type="button" class="btn-icon btn-icon--edit" ' +
+            'title="Editar" aria-label="Editar usuario" ' +
+            'onclick="Usuarios_Editar(' + u.UsuarioId + ')">✏️</button> ' +
+            (u.Activo === "True"
+                ? '<button type="button" class="btn-icon btn-icon--delete btn-eliminar" ' +
+                'title="Desactivar" aria-label="Desactivar usuario">🗑️</button>'
+                : '') +
             '</td>' +
             '</tr>';
 
-        tbody.append(fila);
+        var filaUsuario = $(fila);
+        filaUsuario.find(".btn-eliminar").on(
+            "click",
+            { usuarioId: u.UsuarioId, nombre: u.NombreCompleto },
+            function (evento) {
+                Usuarios_Eliminar(evento.data.usuarioId, evento.data.nombre);
+            }
+        );
+        tbody.append(filaUsuario);
     }
 }
 
@@ -270,7 +284,7 @@ function Usuarios_Editar(usuarioId) {
                 $("#usr_ddlCarrera").val(u.CarreraId || "");
                 $("#usr_ddlDepartamento").val(u.DepartamentoId || "");
                 $("#usr_ddlEquipo").val(u.EquipoId || "");
-                $("#usr_ddlEstado").val(u.Activo);
+                $("#usr_ddlEstado").val(u.Activo.toLowerCase());
                 $("#usr_filaEstado").show();
                 $("#usr_grupoContrasena").show();
                 $("#usr_lblContrasena").html('Contrase&#241;a <small>(dejar vac&#237;o para no cambiar)</small>');

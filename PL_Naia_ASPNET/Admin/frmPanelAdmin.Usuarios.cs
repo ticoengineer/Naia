@@ -162,9 +162,16 @@ namespace PL_Naia_ASPNET.Admin
                     case "-4": return "-4<SPLITER>Hay campos obligatorios vacios o datos invalidos.";
                     case "-5": return "-5<SPLITER>Se alcanzo el limite de usuarios del plan.";
                     case "0":  return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
-                    default:
-                        return obj_DAL.sValorScalar + "<SPLITER>El usuario se registro correctamente.";
-                }
+					case "-7": return "-7<SPLITER>El correo no pertenece al dominio de la universidad.";
+					case "-8": return "-8<SPLITER>Ya existe un usuario con esa identificación.";
+					case "-11": return "-11<SPLITER>Ya existe un usuario con ese carné o número de empleado.";
+					default:
+						int usuarioId;
+						if (int.TryParse(obj_DAL.sValorScalar, out usuarioId) && usuarioId > 0)
+							return usuarioId + "<SPLITER>El usuario se registró correctamente.";
+
+						return "0<SPLITER>No se pudo registrar el usuario.";
+				}
             }
             catch (Exception)
             {
@@ -214,9 +221,15 @@ namespace PL_Naia_ASPNET.Admin
                     case "-5": return "-5<SPLITER>Se alcanzo el limite de usuarios del plan.";
                     case "-6": return "-6<SPLITER>No se puede realizar esa accion.";
                     case "0":  return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
-                    default:
-                        return obj_DAL.sValorScalar + "<SPLITER>El usuario se actualizo correctamente.";
-                }
+					case "-7": return "-7<SPLITER>El correo no pertenece al dominio de la universidad.";
+					case "-8": return "-8<SPLITER>Ya existe un usuario con esa identificación.";
+					default:
+						int resultado;
+						if (int.TryParse(obj_DAL.sValorScalar, out resultado) && resultado > 0)
+							return resultado + "<SPLITER>El usuario se actualizó correctamente.";
+
+						return "0<SPLITER>No se pudo actualizar el usuario.";
+				}
             }
             catch (Exception)
             {
@@ -242,16 +255,30 @@ namespace PL_Naia_ASPNET.Admin
                 if (obj_DAL.sValorScalar == null)
                     return "0<SPLITER>No se pudo conectar con la base de datos.";
 
-                switch (obj_DAL.sValorScalar)
-                {
-                    case "-2": return "-2<SPLITER>El usuario no fue encontrado.";
-                    case "-3": return "-3<SPLITER>No tienes permisos para desactivar usuarios.";
-                    case "-6": return "-6<SPLITER>No se puede desactivar este usuario.";
-                    case "0":  return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
-                    default:
-                        return obj_DAL.sValorScalar + "<SPLITER>El usuario se desactivo correctamente.";
-                }
-            }
+				switch (obj_DAL.sValorScalar)
+				{
+					case "-2":
+						return "-2<SPLITER>El usuario no fue encontrado.";
+					case "-3":
+						return "-3<SPLITER>No tienes permisos para desactivar usuarios.";
+					case "-6":
+						return "-6<SPLITER>El usuario ya está desactivado.";
+					case "-9":
+						return "-9<SPLITER>No se puede desactivar al único administrador activo.";
+					case "-10":
+						return "-10<SPLITER>No puede desactivar su propia cuenta.";
+					default:
+						int usuarioDesactivado;
+						if (int.TryParse(obj_DAL.sValorScalar, out usuarioDesactivado)
+							&& usuarioDesactivado > 0)
+						{
+							return obj_DAL.sValorScalar
+								+ "<SPLITER>El usuario se desactivó correctamente.";
+						}
+
+						return "0<SPLITER>Ocurrió un error inesperado. Intenta de nuevo.";
+				}
+			}
             catch (Exception)
             {
                 return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
