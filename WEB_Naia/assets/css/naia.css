@@ -1,0 +1,359 @@
+/* =====================================================================================
+   NAIA · Ajustes sobre la plantilla Trace (W3layouts)
+   Colores de la marca: Charcoal Blue #383F51 · Dusk Blue #3C4F76 · Lavender #DDDBF1
+                        Pale Oak #D1BEB0 · Lilac Ash #AB9F9D          Tipografía: Inter
+   (Los colores base y la fuente ya se cambiaron dentro de style-starter.css)
+   ===================================================================================== */
+
+body {
+    font-family: 'Inter', sans-serif;
+}
+
+/* ---------- 1. Logo en el encabezado y el pie ---------- */
+.naia-brand,
+.navbar-brand.naia-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    color: var(--heading-color) !important;
+    text-decoration: none !important;
+}
+
+.naia-brand__logo {
+    width: 40px;
+    height: 40px;
+}
+
+.naia-brand--footer {
+    color: #fff !important;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.naia-footer-lema {
+    color: #B9BCCB;
+    max-width: 420px;
+    margin-bottom: 1.2rem;
+}
+
+/* ---------- 2. Botón "Iniciar sesión" del menú ---------- */
+.naia-btn-login {
+    padding: 10px 22px !important;
+    margin-left: 1rem;
+    border-radius: 999px !important;
+    color: #fff !important;
+    font-weight: 600;
+}
+
+@media (max-width: 991px) {
+    .naia-btn-login {
+        margin: .8rem 0 0;
+        display: inline-block;
+    }
+
+    /* En celular el menú se abre sobre fondo claro */
+    #site-header .naia-btn-login {
+        background: #3C4F76;
+        border-color: #3C4F76;
+        color: #fff !important;
+    }
+}
+
+/* ---------- 3. Banner principal ---------- */
+/* La plantilla oscurece toda la foto; aquí solo el lado del texto, para que se vea la captura de Naia */
+.w3l-main-slider .banner-view:before {
+    background: linear-gradient(90deg, rgba(30, 34, 46, .92) 0%, rgba(30, 34, 46, .55) 38%, rgba(30, 34, 46, 0) 60%);
+    opacity: 1;
+}
+
+.w3l-main-slider .banner-top1:before,
+.w3l-main-slider .banner-top3:before {
+    background: linear-gradient(270deg, rgba(30, 34, 46, .92) 0%, rgba(30, 34, 46, .55) 38%, rgba(30, 34, 46, 0) 60%);
+}
+
+.w3l-main-slider .banner-info-bg {
+    max-width: 520px;
+}
+
+.w3l-main-slider .banner-info-bg p {
+    max-width: 440px;
+}
+
+.w3l-main-slider .banner-info-bg h4 {
+    font-style: normal;
+    font-weight: 500;
+    letter-spacing: .02em;
+    color: #DDDBF1;
+}
+
+.w3l-main-slider .banner-info-bg h5 {
+    font-weight: 700;
+    letter-spacing: -.03em;
+}
+
+@media (min-width: 992px) {
+    /* La palabra grande no debe tocar la captura del otro lado */
+    .w3l-main-slider .banner-info-bg h5 {
+        font-size: 88px;
+        line-height: 1.1;
+    }
+}
+
+.w3l-main-slider .banner-info-bg p {
+    letter-spacing: normal;
+    font-size: 1.15rem;
+    text-transform: none;
+}
+
+@media (max-width: 991px) {
+    /* En pantallas pequeñas la captura queda detrás del texto: se oscurece todo */
+    .w3l-main-slider .banner-view:before,
+    .w3l-main-slider .banner-top1:before,
+    .w3l-main-slider .banner-top3:before {
+        background: rgba(30, 34, 46, .82);
+    }
+}
+
+/* ---------- 4. Títulos ---------- */
+.heading .sub-title,
+.w3l-pricing-7-main .sub-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #3C4F76;
+}
+
+/* Cifras: la plantilla oscurece mucho el fondo */
+.w3l-stats:before {
+    opacity: .35 !important;
+}
+
+/* La plantilla pone Mayúscula Inicial En Cada Palabra; en español se escribe normal */
+.hny-title,
+.btn,
+.read,
+.title-head,
+.w3l-features h4,
+.footer-title-28,
+.w3l-main-slider .banner-info-bg h4,
+.w3l-main-slider .banner-info-bg p,
+.breadcrumbs-custom-path li,
+.cont-right h6,
+.content4-right-info h6,
+.name-pos,
+.peopl h3,
+.w3l-pricing-7-top h6,
+.w3l-pricing-7-top h5,
+.history-ifo p,
+.nav-link,
+.stats_info h4 {
+    text-transform: none !important;
+}
+
+.w3l-features .area-box h4 {
+    font-weight: 600;
+    margin-top: 1rem;
+}
+
+.sub-title {
+    color: #3C4F76;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    font-style: normal;
+}
+
+[data-theme="dark"] .sub-title {
+    color: #A9B4E0;
+}
+
+.hny-title {
+    font-weight: 700;
+    letter-spacing: -.02em;
+}
+
+/* ---------- 5. Beneficios (tarjetas con ícono) ---------- */
+.w3l-features .area-box .icon span {
+    color: #3C4F76;
+    background: #DDDBF1;
+    width: 56px;
+    height: 56px;
+    line-height: 56px;
+    border-radius: 14px;
+    text-align: center;
+    font-size: 24px;
+}
+
+[data-theme="dark"] .w3l-features .area-box .icon span {
+    background: #2E3446;
+    color: #DDDBF1;
+}
+
+.w3l-features .title-head {
+    color: var(--heading-color);
+}
+
+/* ---------- 6. Precios ---------- */
+.naia-precios-nota {
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+    color: var(--font-color);
+}
+
+.naia-plan-usuarios {
+    margin-top: .4rem;
+    font-weight: 600;
+    color: var(--heading-color);
+}
+
+.w3l-pricing-7-main .pric-7.active .naia-plan-usuarios {
+    color: #DDDBF1;
+}
+
+/* ---------- 7. Roles (tarjetas que antes eran testimonios) ---------- */
+.w3l-clients .test-img img {
+    border-radius: 50%;
+    background: transparent;
+}
+
+/* No son testimonios: sin comillas */
+.w3l-clients .testimonial blockquote q {
+    font-style: normal;
+}
+
+    .w3l-clients .testimonial blockquote q::before,
+    .w3l-clients .testimonial blockquote q::after {
+        content: none;
+    }
+
+/* ---------- 8. Llamado a registrarse ---------- */
+.naia-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: center;
+}
+
+.naia-btn-borde {
+    border: 2px solid #3C4F76;
+    color: #3C4F76;
+    background: transparent;
+}
+
+    .naia-btn-borde:hover {
+        background: #3C4F76;
+        color: #fff;
+    }
+
+[data-theme="dark"] .naia-btn-borde {
+    border-color: #DDDBF1;
+    color: #DDDBF1;
+}
+
+/* ---------- 9. Funciones: lista debajo de cada texto ---------- */
+.naia-lista {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+    .naia-lista li {
+        display: flex;
+        gap: .6rem;
+        align-items: baseline;
+        margin-bottom: .55rem;
+        color: var(--heading-color);
+    }
+
+    .naia-lista .fa {
+        color: #3C4F76;
+    }
+
+[data-theme="dark"] .naia-lista .fa {
+    color: #A9B4E0;
+}
+
+.content-photo-grids + .content-photo-grids {
+    margin-top: 5rem;
+}
+
+/* ---------- 10. Capturas de la aplicación ---------- */
+.radius-image {
+    border-radius: 16px;
+}
+
+/* ---------- 11. Equipo ---------- */
+.w3l-team-main .team-image {
+    border-radius: 16px;
+}
+
+/* ---------- 12. Contacto ---------- */
+.naia-form-aviso {
+    color: #2F6B4F;
+    font-weight: 500;
+}
+
+.map-content-9 select.form-control {
+    height: 55px;
+    padding-right: 44px;
+    background-image: url(../images/icon-chevron-down.png);
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 18px;
+    color: #6C7080;
+    cursor: pointer;
+}
+
+/* El aviso va debajo del botón (que la plantilla flota a la derecha) */
+.naia-form-aviso {
+    clear: both;
+    padding-top: 1rem;
+}
+
+/* ---------- 13. Redes del pie ---------- */
+.w3l-footer .social-icons li a:hover {
+    background: #DDDBF1;
+    color: #383F51;
+}
+
+/* ---------- 14. Nosotros ---------- */
+.w3l-feature-1 .feature-1sec:before {
+    background-color: rgba(30, 34, 46, .45);
+}
+
+.w3l-feature-1 .sub-title,
+.breadcrumbs-custom-path li a {
+    color: #DDDBF1 !important;
+}
+
+.content4-right-info h6 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--heading-color);
+    margin-bottom: .4rem;
+}
+
+.content4-icon span {
+    color: #3C4F76;
+}
+
+[data-theme="dark"] .content4-icon span {
+    color: #A9B4E0;
+}
+
+/* ---------- 15. Pie de página: más contraste sobre el fondo Charcoal ---------- */
+.w3l-footer .footer-list-28 ul li a,
+.w3l-footer .footer-list-28 ul li p,
+.w3l-footer .copy-footer-28,
+.w3l-footer .main-social-footer-28 a {
+    color: #B9BCCB;
+}
+
+.w3l-footer .copy-footer-28 a {
+    color: #DDDBF1;
+}
