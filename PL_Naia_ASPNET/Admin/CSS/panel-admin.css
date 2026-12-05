@@ -655,3 +655,69 @@ body {
     font-size: .88rem;
     color: #6B7080;
 }
+
+/* Ventana de Nuevo Usuario y Editar Usuario */
+#usr_modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(56, 63, 81, 0.5);
+}
+
+    #usr_modal > .modal-contenido {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: calc(100% - 32px);
+        max-width: 640px;
+        max-height: calc(100% - 32px);
+        box-sizing: border-box;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 24px;
+        background: #fff;
+        color: #383f51;
+        border-radius: 14px;
+        box-shadow: 0 16px 48px rgba(28, 33, 46, 0.24);
+    }
+
+    #usr_modal .modal-header,
+    #usr_modal .modal-footer {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    #usr_modal .modal-header {
+        justify-content: space-between;
+        margin-bottom: 16px;
+    }
+
+        #usr_modal .modal-header h3 {
+            margin: 0;
+        }
+
+    #usr_modal .form-fila {
+        margin-bottom: 12px;
+    }
+
+    #usr_modal .form-grupo label {
+        display: block;
+        margin-bottom: 4px;
+    }
+
+    #usr_modal .form-control {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+    }
+
+    #usr_modal .form-grupo + .form-grupo {
+        margin-top: 12px;
+    }
+
+    #usr_modal .modal-footer {
+        justify-content: flex-end;
+        margin-top: 20px;
+    }

@@ -2579,141 +2579,153 @@ USE NaiaInc
 GO
 
 CREATE OR ALTER PROCEDURE SP_INSERTA_USUARIOS
-(
-@InstitucionId         INT,
-@RolId                 TINYINT,
-@CarreraId             INT,            -- Estudiante y Profesor (NULL en los demás)
-@DepartamentoId        INT,            -- Soporte técnico y Administrativo (NULL en los demás)
-@EquipoId              INT,            -- solo Soporte técnico (puede ser NULL)
-@TipoIdentificacionId  TINYINT,
-@Identificacion        VARCHAR(30),
-@NumeroInterno         VARCHAR(30),
-@Nombre                NVARCHAR(60),
-@Apellidos             NVARCHAR(80),
-@Correo                VARCHAR(150),
-@Contrasena            VARCHAR(256),
-@IdUsuarioGlobal       INT,            -- administrador que realiza la acción
-@DireccionIp           VARCHAR(45)
-)
-AS BEGIN
-	SET NOCOUNT ON;
-	SET XACT_ABORT ON;
-
-	DECLARE @Codigo INT = 0
-	DECLARE @Motivo NVARCHAR(300)
-	DECLARE @NuevoId INT
-	DECLARE @MaxUsuarios INT
-	DECLARE @UsuariosActivos INT
-	DECLARE @DSC NVARCHAR(500)
-	DECLARE @ELEMENTO NVARCHAR(150) = @Nombre + N' ' + @Apellidos + N' (' + @NumeroInterno + N')'
-
-	BEGIN TRY
-		SET @Correo = LOWER(LTRIM(RTRIM(@Correo)))
-
-		---------------------------------------- VALIDACIONES ----------------------------------------
-		IF NOT EXISTS (SELECT 1 FROM Usuario USR INNER JOIN Rol ROL ON ROL.RolId = USR.RolId
-		               WHERE USR.UsuarioId = @IdUsuarioGlobal AND USR.InstitucionId = @InstitucionId
-		                 AND USR.Activo = 1 AND ROL.PuedeAdministrar = 1)
-			SELECT @Codigo = -3, @Motivo = N'No tiene permisos para crear usuarios.'
-
-		ELSE IF LTRIM(RTRIM(ISNULL(@Nombre,'')))='' OR LTRIM(RTRIM(ISNULL(@Apellidos,'')))=''
-		     OR LTRIM(RTRIM(ISNULL(@Identificacion,'')))='' OR LTRIM(RTRIM(ISNULL(@NumeroInterno,'')))=''
-		     OR LTRIM(RTRIM(ISNULL(@Correo,'')))='' OR ISNULL(@Contrasena,'')=''
-			SELECT @Codigo = -4, @Motivo = N'Hay campos obligatorios vacíos.'
-
-		ELSE IF NOT EXISTS (SELECT 1 FROM Rol WHERE RolId=@RolId)
-			SELECT @Codigo = -4, @Motivo = N'El rol no es válido.'
-
-		ELSE IF NOT EXISTS (SELECT 1 FROM TipoIdentificacion WHERE TipoIdentificacionId=@TipoIdentificacionId)
-			SELECT @Codigo = -4, @Motivo = N'El tipo de identificación no es válido.'
-
-		ELSE IF (@RolId IN (1,2) AND (@CarreraId IS NULL OR @DepartamentoId IS NOT NULL))
-		     OR (@RolId IN (3,4) AND (@DepartamentoId IS NULL OR @CarreraId IS NOT NULL))
-			SELECT @Codigo = -4, @Motivo = N'Estudiante y Profesor llevan carrera; Soporte técnico y Administrativo llevan departamento.'
-
-		ELSE IF @RolId <> 3 AND @EquipoId IS NOT NULL
-			SELECT @Codigo = -4, @Motivo = N'Solo el rol Soporte técnico puede pertenecer a un equipo.'
-
-		ELSE IF NOT EXISTS (SELECT 1 FROM Institucion WHERE InstitucionId = @InstitucionId AND @Correo LIKE '%@' + DominioCorreo)
-			SELECT @Codigo = -4, @Motivo = N'El correo no pertenece al dominio de la universidad.'
-
-		ELSE IF @CarreraId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Carrera WHERE CarreraId=@CarreraId AND InstitucionId=@InstitucionId AND Activo=1)
-			SELECT @Codigo = -4, @Motivo = N'La carrera no es válida.'
-
-		ELSE IF @DepartamentoId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Departamento WHERE DepartamentoId=@DepartamentoId AND InstitucionId=@InstitucionId AND Activo=1)
-			SELECT @Codigo = -4, @Motivo = N'El departamento no es válido.'
-
-		ELSE IF @EquipoId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM EquipoSoporte WHERE EquipoId=@EquipoId AND InstitucionId=@InstitucionId AND Activo=1)
-			SELECT @Codigo = -4, @Motivo = N'El equipo de soporte no es válido.'
-
-		ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE Correo = @Correo)
-			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con ese correo.'
-
-		ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND TipoIdentificacionId=@TipoIdentificacionId AND Identificacion=@Identificacion)
-			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con esa identificación.'
-
-		ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND NumeroInterno=@NumeroInterno)
-			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con ese carné o número de empleado.'
-
-		ELSE
-		BEGIN
-			SELECT @MaxUsuarios = PLA.MaxUsuarios
-			FROM Institucion INS INNER JOIN PlanSuscripcion PLA ON PLA.PlanId = INS.PlanId
-			WHERE INS.InstitucionId = @InstitucionId
-
-			SELECT @UsuariosActivos = COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND Activo=1
-
-			IF @MaxUsuarios IS NOT NULL AND @UsuariosActivos >= @MaxUsuarios
-				SELECT @Codigo = -5, @Motivo = N'Se alcanzó el límite de usuarios del plan.'
-		END
-
-		---------------------------------------- SI NO PASA LAS VALIDACIONES ----------------------------------------
-		IF @Codigo < 0
-		BEGIN
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-			SET @DSC = N'Intento fallido de crear el usuario: ' + @Motivo
-			EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Crear', N'Usuarios', @ELEMENTO, @DSC, 0, @DireccionIp
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-			SELECT @Codigo
-			RETURN
-		END
-
-		---------------------------------------- INSERCION ----------------------------------------
-		BEGIN TRANSACTION
-
-			INSERT INTO Usuario
-			(
-			InstitucionId, RolId, CarreraId, DepartamentoId, EquipoId, TipoIdentificacionId,
-			Identificacion, NumeroInterno, Nombre, Apellidos, Correo, Contrasena
-			)
-			VALUES
-			(
-			@InstitucionId, @RolId, @CarreraId, @DepartamentoId, @EquipoId, @TipoIdentificacionId,
-			@Identificacion, @NumeroInterno, @Nombre, @Apellidos, @Correo, @Contrasena
-			)
-
-			SET @NuevoId = SCOPE_IDENTITY()
-
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-			SET @DSC = N'Creó el usuario con rol ' + (SELECT Nombre FROM Rol WHERE RolId=@RolId) + N' y correo ' + @Correo
-			EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Crear', N'Usuarios', @ELEMENTO, @DSC, 1, @DireccionIp
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-
-		COMMIT TRANSACTION
-
-		SELECT @NuevoId
-	END TRY
-	BEGIN CATCH
-		IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION
-
-		-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-		SET @DSC = N'Error al crear el usuario: ' + ERROR_MESSAGE()
-		EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Crear', N'Usuarios', @ELEMENTO, @DSC, 0, @DireccionIp
-		-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-
-		SELECT 0
-	END CATCH
-END
+(  
+@InstitucionId         INT,  
+@RolId                 TINYINT,  
+@CarreraId             INT,            -- Estudiante y Profesor (NULL en los demás)  
+@DepartamentoId        INT,            -- Soporte técnico y Administrativo (NULL en los demás)  
+@EquipoId              INT,            -- solo Soporte técnico (puede ser NULL)  
+@TipoIdentificacionId  TINYINT,  
+@Identificacion        VARCHAR(30),  
+@NumeroInterno         VARCHAR(30),  
+@Nombre                NVARCHAR(60),  
+@Apellidos             NVARCHAR(80),  
+@Correo                VARCHAR(150),  
+@Contrasena            VARCHAR(256),  
+@IdUsuarioGlobal       INT,            -- administrador que realiza la acción  
+@DireccionIp           VARCHAR(45)  
+)  
+AS BEGIN  
+ SET NOCOUNT ON;  
+ SET XACT_ABORT ON;  
+  
+ DECLARE @Codigo INT = 0  
+ DECLARE @Motivo NVARCHAR(300)  
+ DECLARE @NuevoId INT  
+ DECLARE @MaxUsuarios INT  
+ DECLARE @UsuariosActivos INT  
+ DECLARE @DSC NVARCHAR(500)  
+ DECLARE @ELEMENTO NVARCHAR(150) = @Nombre + N' ' + @Apellidos + N' (' + @NumeroInterno + N')'  
+  
+ BEGIN TRY  
+  SET @Correo = LOWER(LTRIM(RTRIM(@Correo)))  
+  
+  -- Regla de negocio: todo Administrativo (RolId = 4) pertenece a "Administración General" de SU universidad.  
+  -- El DepartamentoId que mande el navegador se IGNORA: el SP decide. Se usa SET con subconsulta (no SELECT @var = ...)  
+  -- para que, si el departamento no existe o está desactivado, el resultado sea NULL y no se conserve el valor del cliente.  
+  -- (UQ_Departamento_Nombre garantiza que la subconsulta devuelve como máximo una fila.)  
+  IF @RolId = 4  
+   SET @DepartamentoId = (SELECT DepartamentoId FROM Departamento  
+                          WHERE InstitucionId = @InstitucionId AND Nombre = N'Administración General' AND Activo = 1)  
+  
+  ---------------------------------------- VALIDACIONES ----------------------------------------  
+  IF NOT EXISTS (SELECT 1 FROM Usuario USR INNER JOIN Rol ROL ON ROL.RolId = USR.RolId  
+                 WHERE USR.UsuarioId = @IdUsuarioGlobal AND USR.InstitucionId = @InstitucionId  
+                   AND USR.Activo = 1 AND ROL.PuedeAdministrar = 1)  
+   SELECT @Codigo = -3, @Motivo = N'No tiene permisos para crear usuarios.'  
+  
+  ELSE IF LTRIM(RTRIM(ISNULL(@Nombre,'')))='' OR LTRIM(RTRIM(ISNULL(@Apellidos,'')))=''  
+       OR LTRIM(RTRIM(ISNULL(@Identificacion,'')))='' OR LTRIM(RTRIM(ISNULL(@NumeroInterno,'')))=''  
+       OR LTRIM(RTRIM(ISNULL(@Correo,'')))='' OR ISNULL(@Contrasena,'')=''  
+   SELECT @Codigo = -4, @Motivo = N'Hay campos obligatorios vacíos.'  
+  
+  ELSE IF NOT EXISTS (SELECT 1 FROM Rol WHERE RolId=@RolId)  
+   SELECT @Codigo = -4, @Motivo = N'El rol no es válido.'  
+  
+  ELSE IF NOT EXISTS (SELECT 1 FROM TipoIdentificacion WHERE TipoIdentificacionId=@TipoIdentificacionId)  
+   SELECT @Codigo = -4, @Motivo = N'El tipo de identificación no es válido.'  
+  
+  -- Administrativo sin su departamento fijo (no existe o está desactivado): no se guarda nada inconsistente.  
+  ELSE IF @RolId = 4 AND @DepartamentoId IS NULL  
+   SELECT @Codigo = -12, @Motivo = N'No existe un departamento Administración General activo en esta institución.'  
+  
+  ELSE IF (@RolId IN (1,2) AND (@CarreraId IS NULL OR @DepartamentoId IS NOT NULL))  
+       OR (@RolId IN (3,4) AND (@DepartamentoId IS NULL OR @CarreraId IS NOT NULL))  
+   SELECT @Codigo = -4, @Motivo = N'Estudiante y Profesor llevan carrera; Soporte técnico y Administrativo llevan departamento.'  
+  
+  ELSE IF @RolId <> 3 AND @EquipoId IS NOT NULL  
+   SELECT @Codigo = -4, @Motivo = N'Solo el rol Soporte técnico puede pertenecer a un equipo.'  
+  
+  ELSE IF NOT EXISTS (SELECT 1 FROM Institucion WHERE InstitucionId = @InstitucionId AND @Correo LIKE '%@' + DominioCorreo)  
+   SELECT @Codigo = -7, @Motivo = N'El correo no pertenece al dominio de la universidad.'  
+  
+  ELSE IF @CarreraId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Carrera WHERE CarreraId=@CarreraId AND InstitucionId=@InstitucionId AND Activo=1)  
+   SELECT @Codigo = -4, @Motivo = N'La carrera no es válida.'  
+  
+  ELSE IF @DepartamentoId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Departamento WHERE DepartamentoId=@DepartamentoId AND InstitucionId=@InstitucionId AND Activo=1)  
+   SELECT @Codigo = -4, @Motivo = N'El departamento no es válido.'  
+  
+  ELSE IF @EquipoId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM EquipoSoporte WHERE EquipoId=@EquipoId AND InstitucionId=@InstitucionId AND Activo=1)  
+   SELECT @Codigo = -4, @Motivo = N'El equipo de soporte no es válido.'  
+  
+  ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE Correo = @Correo)  
+   SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con ese correo.'  
+  
+  ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND TipoIdentificacionId=@TipoIdentificacionId AND Identificacion=@Identificacion)  
+   SELECT @Codigo = -8, @Motivo = N'Ya existe un usuario con esa identificación.'  
+  
+  ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND NumeroInterno=@NumeroInterno)  
+   SELECT @Codigo = -11, @Motivo = N'Ya existe un usuario con ese carné o número de empleado.'  
+  
+  ELSE  
+  BEGIN  
+   SELECT @MaxUsuarios = PLA.MaxUsuarios  
+   FROM Institucion INS INNER JOIN PlanSuscripcion PLA ON PLA.PlanId = INS.PlanId  
+   WHERE INS.InstitucionId = @InstitucionId  
+  
+   SELECT @UsuariosActivos = COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND Activo=1  
+  
+   IF @MaxUsuarios IS NOT NULL AND @UsuariosActivos >= @MaxUsuarios  
+    SELECT @Codigo = -5, @Motivo = N'Se alcanzó el límite de usuarios del plan.'  
+  END  
+  
+  ---------------------------------------- SI NO PASA LAS VALIDACIONES ----------------------------------------  
+  IF @Codigo < 0  
+  BEGIN  
+   -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+   SET @DSC = N'Intento fallido de crear el usuario: ' + @Motivo  
+   EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Crear', N'Usuarios', @ELEMENTO, @DSC, 0, @DireccionIp  
+   -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+   SELECT @Codigo  
+   RETURN  
+  END  
+  
+  ---------------------------------------- INSERCION ----------------------------------------  
+  BEGIN TRANSACTION  
+  
+   INSERT INTO Usuario  
+   (  
+   InstitucionId, RolId, CarreraId, DepartamentoId, EquipoId, TipoIdentificacionId,  
+   Identificacion, NumeroInterno, Nombre, Apellidos, Correo, Contrasena  
+   )  
+   VALUES  
+   (  
+   @InstitucionId, @RolId, @CarreraId, @DepartamentoId, @EquipoId, @TipoIdentificacionId,  
+   @Identificacion, @NumeroInterno, @Nombre, @Apellidos, @Correo, @Contrasena  
+   )  
+  
+   SET @NuevoId = SCOPE_IDENTITY()  
+  
+   -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+   SET @DSC = N'Creó el usuario con rol ' + (SELECT Nombre FROM Rol WHERE RolId=@RolId) + N' y correo ' + @Correo  
+   EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Crear', N'Usuarios', @ELEMENTO, @DSC, 1, @DireccionIp  
+   -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+  
+  COMMIT TRANSACTION  
+  
+  SELECT @NuevoId  
+ END TRY  
+ BEGIN CATCH  
+  IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION  
+  
+  -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+  SET @DSC = N'Error al crear el usuario: ' + ERROR_MESSAGE()  
+  EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Crear', N'Usuarios', @ELEMENTO, @DSC, 0, @DireccionIp  
+  -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+  
+  SELECT 0  
+ END CATCH  
+END  
 GO
 
 USE NaiaInc
@@ -2722,302 +2734,355 @@ GO
 -- @Contrasena = NULL -> se mantiene la contraseña actual
 -- @Activo permite reactivar (0 -> 1) o desactivar (1 -> 0) desde el formulario de edición
 CREATE OR ALTER PROCEDURE SP_ACTUALIZA_USUARIOS
-(
-@InstitucionId         INT,
-@UsuarioId             INT,
-@RolId                 TINYINT,
-@CarreraId             INT,
-@DepartamentoId        INT,
-@EquipoId              INT,
-@TipoIdentificacionId  TINYINT,
-@Identificacion        VARCHAR(30),
-@NumeroInterno         VARCHAR(30),
-@Nombre                NVARCHAR(60),
-@Apellidos             NVARCHAR(80),
-@Correo                VARCHAR(150),
-@Contrasena            VARCHAR(256),
-@Activo                BIT,
-@IdUsuarioGlobal       INT,
-@DireccionIp           VARCHAR(45)
-)
-AS BEGIN
-	SET NOCOUNT ON;
-	SET XACT_ABORT ON;
-
-	DECLARE @Codigo INT = 0
-	DECLARE @Motivo NVARCHAR(300)
-	DECLARE @MaxUsuarios INT
-	DECLARE @UsuariosActivos INT
-	DECLARE @Cambios NVARCHAR(MAX) = N''
-	DECLARE @DSC NVARCHAR(500)
-	DECLARE @ELEMENTO NVARCHAR(150) = @Nombre + N' ' + @Apellidos + N' (' + @NumeroInterno + N')'
-
-	-- Valores anteriores (para la auditoría)
-	DECLARE @AntRolId TINYINT, @AntRol NVARCHAR(30)
-	DECLARE @AntCarreraId INT, @AntCarrera NVARCHAR(100)
-	DECLARE @AntDepartamentoId INT, @AntDepartamento NVARCHAR(100)
-	DECLARE @AntEquipoId INT, @AntEquipo NVARCHAR(80)
-	DECLARE @AntTipoIdentificacionId TINYINT, @AntTipoIdentificacion NVARCHAR(40)
-	DECLARE @AntIdentificacion VARCHAR(30), @AntNumeroInterno VARCHAR(30)
-	DECLARE @AntNombre NVARCHAR(60), @AntApellidos NVARCHAR(80), @AntCorreo VARCHAR(150)
-	DECLARE @AntActivo BIT
-
-	BEGIN TRY
-		-- Validamos primero que el registro exista antes de intentar actualizarlo
-		IF NOT EXISTS (SELECT 1 FROM Usuario WHERE UsuarioId=@UsuarioId AND InstitucionId=@InstitucionId)
-		BEGIN
-			SELECT -2 /*NO SE PUEDE ACTUALIZAR: EL REGISTRO NO EXISTE*/
-			RETURN
-		END
-
-		SET @Correo = LOWER(LTRIM(RTRIM(@Correo)))
-
-		SELECT @AntRolId = USR.RolId,                      @AntRol = ROL.Nombre,
-		       @AntCarreraId = USR.CarreraId,              @AntCarrera = CAR.Nombre,
-		       @AntDepartamentoId = USR.DepartamentoId,    @AntDepartamento = DEP.Nombre,
-		       @AntEquipoId = USR.EquipoId,                @AntEquipo = EQU.Nombre,
-		       @AntTipoIdentificacionId = USR.TipoIdentificacionId, @AntTipoIdentificacion = TID.Nombre,
-		       @AntIdentificacion = USR.Identificacion,    @AntNumeroInterno = USR.NumeroInterno,
-		       @AntNombre = USR.Nombre,                    @AntApellidos = USR.Apellidos,
-		       @AntCorreo = USR.Correo,                    @AntActivo = USR.Activo
-		FROM Usuario USR
-		INNER JOIN Rol ROL                ON ROL.RolId = USR.RolId
-		INNER JOIN TipoIdentificacion TID ON TID.TipoIdentificacionId = USR.TipoIdentificacionId
-		LEFT JOIN Carrera CAR             ON CAR.CarreraId = USR.CarreraId
-		LEFT JOIN Departamento DEP        ON DEP.DepartamentoId = USR.DepartamentoId
-		LEFT JOIN EquipoSoporte EQU       ON EQU.EquipoId = USR.EquipoId
-		WHERE USR.UsuarioId = @UsuarioId
-
-		---------------------------------------- VALIDACIONES ----------------------------------------
-		IF NOT EXISTS (SELECT 1 FROM Usuario USR INNER JOIN Rol ROL ON ROL.RolId = USR.RolId
-		               WHERE USR.UsuarioId = @IdUsuarioGlobal AND USR.InstitucionId = @InstitucionId
-		                 AND USR.Activo = 1 AND ROL.PuedeAdministrar = 1)
-			SELECT @Codigo = -3, @Motivo = N'No tiene permisos para modificar usuarios.'
-
-		ELSE IF LTRIM(RTRIM(ISNULL(@Nombre,'')))='' OR LTRIM(RTRIM(ISNULL(@Apellidos,'')))=''
-		     OR LTRIM(RTRIM(ISNULL(@Identificacion,'')))='' OR LTRIM(RTRIM(ISNULL(@NumeroInterno,'')))=''
-		     OR LTRIM(RTRIM(ISNULL(@Correo,'')))=''
-			SELECT @Codigo = -4, @Motivo = N'Hay campos obligatorios vacíos.'
-
-		ELSE IF NOT EXISTS (SELECT 1 FROM Rol WHERE RolId=@RolId)
-			SELECT @Codigo = -4, @Motivo = N'El rol no es válido.'
-
-		ELSE IF NOT EXISTS (SELECT 1 FROM TipoIdentificacion WHERE TipoIdentificacionId=@TipoIdentificacionId)
-			SELECT @Codigo = -4, @Motivo = N'El tipo de identificación no es válido.'
-
-		ELSE IF (@RolId IN (1,2) AND (@CarreraId IS NULL OR @DepartamentoId IS NOT NULL))
-		     OR (@RolId IN (3,4) AND (@DepartamentoId IS NULL OR @CarreraId IS NOT NULL))
-			SELECT @Codigo = -4, @Motivo = N'Estudiante y Profesor llevan carrera; Soporte técnico y Administrativo llevan departamento.'
-
-		ELSE IF @RolId <> 3 AND @EquipoId IS NOT NULL
-			SELECT @Codigo = -4, @Motivo = N'Solo el rol Soporte técnico puede pertenecer a un equipo.'
-
-		ELSE IF NOT EXISTS (SELECT 1 FROM Institucion WHERE InstitucionId = @InstitucionId AND @Correo LIKE '%@' + DominioCorreo)
-			SELECT @Codigo = -4, @Motivo = N'El correo no pertenece al dominio de la universidad.'
-
-		ELSE IF @CarreraId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Carrera WHERE CarreraId=@CarreraId AND InstitucionId=@InstitucionId AND Activo=1)
-			SELECT @Codigo = -4, @Motivo = N'La carrera no es válida.'
-
-		ELSE IF @DepartamentoId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Departamento WHERE DepartamentoId=@DepartamentoId AND InstitucionId=@InstitucionId AND Activo=1)
-			SELECT @Codigo = -4, @Motivo = N'El departamento no es válido.'
-
-		ELSE IF @EquipoId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM EquipoSoporte WHERE EquipoId=@EquipoId AND InstitucionId=@InstitucionId AND Activo=1)
-			SELECT @Codigo = -4, @Motivo = N'El equipo de soporte no es válido.'
-
-		ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE Correo=@Correo AND UsuarioId<>@UsuarioId)
-			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con ese correo.'
-
-		ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND TipoIdentificacionId=@TipoIdentificacionId
-		                AND Identificacion=@Identificacion AND UsuarioId<>@UsuarioId)
-			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con esa identificación.'
-
-		ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND NumeroInterno=@NumeroInterno AND UsuarioId<>@UsuarioId)
-			SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con ese carné o número de empleado.'
-
-		-- Un administrador no puede cambiarse su propio rol ni desactivarse
-		ELSE IF @UsuarioId = @IdUsuarioGlobal AND (@RolId <> @AntRolId OR @Activo = 0)
-			SELECT @Codigo = -6, @Motivo = N'No puede cambiar su propio rol ni desactivar su propia cuenta.'
-
-		-- Siempre debe quedar al menos un administrador activo
-		ELSE IF @AntRolId = 4 AND @AntActivo = 1 AND (@RolId <> 4 OR @Activo = 0)
-		     AND (SELECT COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND RolId=4 AND Activo=1) <= 1
-			SELECT @Codigo = -6, @Motivo = N'No se puede quitar al único administrador activo.'
-
-		-- Si se reactiva, se revisa el límite del plan
-		ELSE IF @AntActivo = 0 AND @Activo = 1
-		BEGIN
-			SELECT @MaxUsuarios = PLA.MaxUsuarios
-			FROM Institucion INS INNER JOIN PlanSuscripcion PLA ON PLA.PlanId = INS.PlanId
-			WHERE INS.InstitucionId = @InstitucionId
-
-			SELECT @UsuariosActivos = COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND Activo=1
-
-			IF @MaxUsuarios IS NOT NULL AND @UsuariosActivos >= @MaxUsuarios
-				SELECT @Codigo = -5, @Motivo = N'Se alcanzó el límite de usuarios del plan.'
-		END
-
-		---------------------------------------- SI NO PASA LAS VALIDACIONES ----------------------------------------
-		IF @Codigo < 0
-		BEGIN
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-			SET @DSC = N'Intento fallido de modificar el usuario: ' + @Motivo
-			EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Actualizar', N'Usuarios', @ELEMENTO, @DSC, 0, @DireccionIp
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-			SELECT @Codigo
-			RETURN
-		END
-
-		---------------------------------------- DETALLE DE CAMBIOS ----------------------------------------
-		IF @AntNombre <> @Nombre
-			SET @Cambios = @Cambios + N'Nombre: ' + @AntNombre + N' → ' + @Nombre + N'; '
-		IF @AntApellidos <> @Apellidos
-			SET @Cambios = @Cambios + N'Apellidos: ' + @AntApellidos + N' → ' + @Apellidos + N'; '
-		IF @AntCorreo <> @Correo
-			SET @Cambios = @Cambios + N'Correo: ' + @AntCorreo + N' → ' + @Correo + N'; '
-		IF @AntRolId <> @RolId
-			SET @Cambios = @Cambios + N'Rol: ' + @AntRol + N' → ' + (SELECT Nombre FROM Rol WHERE RolId=@RolId) + N'; '
-		IF @AntTipoIdentificacionId <> @TipoIdentificacionId OR @AntIdentificacion <> @Identificacion
-			SET @Cambios = @Cambios + N'Identificación: ' + @AntTipoIdentificacion + N' ' + @AntIdentificacion + N' → '
-			             + (SELECT Nombre FROM TipoIdentificacion WHERE TipoIdentificacionId=@TipoIdentificacionId) + N' ' + @Identificacion + N'; '
-		IF @AntNumeroInterno <> @NumeroInterno
-			SET @Cambios = @Cambios + N'Número interno: ' + @AntNumeroInterno + N' → ' + @NumeroInterno + N'; '
-		IF ISNULL(@AntCarreraId,-1) <> ISNULL(@CarreraId,-1)
-			SET @Cambios = @Cambios + N'Carrera: ' + ISNULL(@AntCarrera,N'—') + N' → '
-			             + ISNULL((SELECT Nombre FROM Carrera WHERE CarreraId=@CarreraId),N'—') + N'; '
-		IF ISNULL(@AntDepartamentoId,-1) <> ISNULL(@DepartamentoId,-1)
-			SET @Cambios = @Cambios + N'Departamento: ' + ISNULL(@AntDepartamento,N'—') + N' → '
-			             + ISNULL((SELECT Nombre FROM Departamento WHERE DepartamentoId=@DepartamentoId),N'—') + N'; '
-		IF ISNULL(@AntEquipoId,-1) <> ISNULL(@EquipoId,-1)
-			SET @Cambios = @Cambios + N'Equipo: ' + ISNULL(@AntEquipo,N'—') + N' → '
-			             + ISNULL((SELECT Nombre FROM EquipoSoporte WHERE EquipoId=@EquipoId),N'—') + N'; '
-		IF @AntActivo <> @Activo
-			SET @Cambios = @Cambios + N'Estado: ' + CASE @AntActivo WHEN 1 THEN N'Activo' ELSE N'Inactivo' END
-			             + N' → ' + CASE @Activo WHEN 1 THEN N'Activo' ELSE N'Inactivo' END + N'; '
-		IF @Contrasena IS NOT NULL
-			SET @Cambios = @Cambios + N'Contraseña: actualizada; '   -- nunca se guarda el valor
-
-		IF @Cambios = N'' SET @Cambios = N'Se guardó sin cambios.'
-
-		---------------------------------------- ACTUALIZACION ----------------------------------------
-		BEGIN TRANSACTION
-
-			UPDATE Usuario
-			SET RolId=@RolId, CarreraId=@CarreraId, DepartamentoId=@DepartamentoId, EquipoId=@EquipoId,
-			    TipoIdentificacionId=@TipoIdentificacionId, Identificacion=@Identificacion,
-			    NumeroInterno=@NumeroInterno, Nombre=@Nombre, Apellidos=@Apellidos, Correo=@Correo,
-			    Contrasena=ISNULL(@Contrasena, Contrasena), Activo=@Activo
-			WHERE UsuarioId=@UsuarioId AND InstitucionId=@InstitucionId
-
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-			SET @DSC = LEFT(@Cambios, 500)
-			EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Actualizar', N'Usuarios', @ELEMENTO, @DSC, 1, @DireccionIp
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-
-		COMMIT TRANSACTION
-
-		SELECT @UsuarioId
-	END TRY
-	BEGIN CATCH
-		IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION
-
-		-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-		SET @DSC = N'Error al modificar el usuario: ' + ERROR_MESSAGE()
-		EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Actualizar', N'Usuarios', @ELEMENTO, @DSC, 0, @DireccionIp
-		-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-
-		SELECT 0
-	END CATCH
-END
+(  
+@InstitucionId         INT,  
+@UsuarioId             INT,  
+@RolId                 TINYINT,  
+@CarreraId             INT,  
+@DepartamentoId        INT,  
+@EquipoId              INT,  
+@TipoIdentificacionId  TINYINT,  
+@Identificacion        VARCHAR(30),  
+@NumeroInterno         VARCHAR(30),  
+@Nombre                NVARCHAR(60),  
+@Apellidos             NVARCHAR(80),  
+@Correo                VARCHAR(150),  
+@Contrasena            VARCHAR(256),  
+@Activo                BIT,  
+@IdUsuarioGlobal       INT,  
+@DireccionIp           VARCHAR(45)  
+)  
+AS BEGIN  
+ SET NOCOUNT ON;  
+ SET XACT_ABORT ON;  
+  
+ DECLARE @Codigo INT = 0  
+ DECLARE @Motivo NVARCHAR(300)  
+ DECLARE @MaxUsuarios INT  
+ DECLARE @UsuariosActivos INT  
+ DECLARE @Cambios NVARCHAR(MAX) = N''  
+ DECLARE @DSC NVARCHAR(500)  
+ DECLARE @ELEMENTO NVARCHAR(150) = @Nombre + N' ' + @Apellidos + N' (' + @NumeroInterno + N')'  
+  
+ -- Valores anteriores (para la auditoría)  
+ DECLARE @AntRolId TINYINT, @AntRol NVARCHAR(30)  
+ DECLARE @AntCarreraId INT, @AntCarrera NVARCHAR(100)  
+ DECLARE @AntDepartamentoId INT, @AntDepartamento NVARCHAR(100)  
+ DECLARE @AntEquipoId INT, @AntEquipo NVARCHAR(80)  
+ DECLARE @AntTipoIdentificacionId TINYINT, @AntTipoIdentificacion NVARCHAR(40)  
+ DECLARE @AntIdentificacion VARCHAR(30), @AntNumeroInterno VARCHAR(30)  
+ DECLARE @AntNombre NVARCHAR(60), @AntApellidos NVARCHAR(80), @AntCorreo VARCHAR(150)  
+ DECLARE @AntActivo BIT  
+  
+ BEGIN TRY  
+  -- Validamos primero que el registro exista antes de intentar actualizarlo  
+  IF NOT EXISTS (SELECT 1 FROM Usuario WHERE UsuarioId=@UsuarioId AND InstitucionId=@InstitucionId)  
+  BEGIN  
+   SELECT -2 /*NO SE PUEDE ACTUALIZAR: EL REGISTRO NO EXISTE*/  
+   RETURN  
+  END  
+  
+  SET @Correo = LOWER(LTRIM(RTRIM(@Correo)))  
+  
+  -- Regla de negocio: todo Administrativo (RolId = 4) pertenece a "Administración General" de SU universidad.  
+  -- El DepartamentoId que mande el navegador se IGNORA: el SP decide. Se usa SET con subconsulta (no SELECT @var = ...)  
+  -- para que, si el departamento no existe o está desactivado, el resultado sea NULL y no se conserve el valor del cliente.  
+  -- (UQ_Departamento_Nombre garantiza que la subconsulta devuelve como máximo una fila.)  
+  IF @RolId = 4  
+   SET @DepartamentoId = (SELECT DepartamentoId FROM Departamento  
+                          WHERE InstitucionId = @InstitucionId AND Nombre = N'Administración General' AND Activo = 1)  
+  
+  SELECT @AntRolId = USR.RolId,                      @AntRol = ROL.Nombre,  
+         @AntCarreraId = USR.CarreraId,              @AntCarrera = CAR.Nombre,  
+         @AntDepartamentoId = USR.DepartamentoId,    @AntDepartamento = DEP.Nombre,  
+         @AntEquipoId = USR.EquipoId,                @AntEquipo = EQU.Nombre,  
+         @AntTipoIdentificacionId = USR.TipoIdentificacionId, @AntTipoIdentificacion = TID.Nombre,  
+         @AntIdentificacion = USR.Identificacion,    @AntNumeroInterno = USR.NumeroInterno,  
+         @AntNombre = USR.Nombre,                    @AntApellidos = USR.Apellidos,  
+         @AntCorreo = USR.Correo,                    @AntActivo = USR.Activo  
+  FROM Usuario USR  
+  INNER JOIN Rol ROL                ON ROL.RolId = USR.RolId  
+  INNER JOIN TipoIdentificacion TID ON TID.TipoIdentificacionId = USR.TipoIdentificacionId  
+  LEFT JOIN Carrera CAR             ON CAR.CarreraId = USR.CarreraId  
+  LEFT JOIN Departamento DEP        ON DEP.DepartamentoId = USR.DepartamentoId  
+  LEFT JOIN EquipoSoporte EQU       ON EQU.EquipoId = USR.EquipoId  
+  WHERE USR.UsuarioId = @UsuarioId  
+  
+  ---------------------------------------- VALIDACIONES ----------------------------------------  
+  IF NOT EXISTS (SELECT 1 FROM Usuario USR INNER JOIN Rol ROL ON ROL.RolId = USR.RolId  
+                 WHERE USR.UsuarioId = @IdUsuarioGlobal AND USR.InstitucionId = @InstitucionId  
+                   AND USR.Activo = 1 AND ROL.PuedeAdministrar = 1)  
+   SELECT @Codigo = -3, @Motivo = N'No tiene permisos para modificar usuarios.'  
+  
+  ELSE IF LTRIM(RTRIM(ISNULL(@Nombre,'')))='' OR LTRIM(RTRIM(ISNULL(@Apellidos,'')))=''  
+       OR LTRIM(RTRIM(ISNULL(@Identificacion,'')))='' OR LTRIM(RTRIM(ISNULL(@NumeroInterno,'')))=''  
+       OR LTRIM(RTRIM(ISNULL(@Correo,'')))=''  
+   SELECT @Codigo = -4, @Motivo = N'Hay campos obligatorios vacíos.'  
+  
+  ELSE IF NOT EXISTS (SELECT 1 FROM Rol WHERE RolId=@RolId)  
+   SELECT @Codigo = -4, @Motivo = N'El rol no es válido.'  
+  
+  ELSE IF NOT EXISTS (SELECT 1 FROM TipoIdentificacion WHERE TipoIdentificacionId=@TipoIdentificacionId)  
+   SELECT @Codigo = -4, @Motivo = N'El tipo de identificación no es válido.'  
+  
+  -- Administrativo sin su departamento fijo (no existe o está desactivado): no se guarda nada inconsistente.  
+  ELSE IF @RolId = 4 AND @DepartamentoId IS NULL  
+   SELECT @Codigo = -12, @Motivo = N'No existe un departamento Administración General activo en esta institución.'  
+  
+  ELSE IF (@RolId IN (1,2) AND (@CarreraId IS NULL OR @DepartamentoId IS NOT NULL))  
+       OR (@RolId IN (3,4) AND (@DepartamentoId IS NULL OR @CarreraId IS NOT NULL))  
+   SELECT @Codigo = -4, @Motivo = N'Estudiante y Profesor llevan carrera; Soporte técnico y Administrativo llevan departamento.'  
+  
+  ELSE IF @RolId <> 3 AND @EquipoId IS NOT NULL  
+   SELECT @Codigo = -4, @Motivo = N'Solo el rol Soporte técnico puede pertenecer a un equipo.'  
+  
+  ELSE IF NOT EXISTS (SELECT 1 FROM Institucion WHERE InstitucionId = @InstitucionId AND @Correo LIKE '%@' + DominioCorreo)  
+   SELECT @Codigo = -7, @Motivo = N'El correo no pertenece al dominio de la universidad.'  
+  
+  ELSE IF @CarreraId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Carrera WHERE CarreraId=@CarreraId AND InstitucionId=@InstitucionId AND Activo=1)  
+   SELECT @Codigo = -4, @Motivo = N'La carrera no es válida.'  
+  
+  ELSE IF @DepartamentoId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Departamento WHERE DepartamentoId=@DepartamentoId AND InstitucionId=@InstitucionId AND Activo=1)  
+   SELECT @Codigo = -4, @Motivo = N'El departamento no es válido.'  
+  
+  ELSE IF @EquipoId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM EquipoSoporte WHERE EquipoId=@EquipoId AND InstitucionId=@InstitucionId AND Activo=1)  
+   SELECT @Codigo = -4, @Motivo = N'El equipo de soporte no es válido.'  
+  
+  ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE Correo=@Correo AND UsuarioId<>@UsuarioId)  
+   SELECT @Codigo = -1, @Motivo = N'Ya existe un usuario con ese correo.'  
+  
+  ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND TipoIdentificacionId=@TipoIdentificacionId  
+                  AND Identificacion=@Identificacion AND UsuarioId<>@UsuarioId)  
+   SELECT @Codigo = -8, @Motivo = N'Ya existe un usuario con esa identificación.'  
+  
+  ELSE IF EXISTS (SELECT 1 FROM Usuario WHERE InstitucionId=@InstitucionId AND NumeroInterno=@NumeroInterno AND UsuarioId<>@UsuarioId)  
+   SELECT @Codigo = -11, @Motivo = N'Ya existe un usuario con ese carné o número de empleado.'  
+  
+        -- Siempre debe quedar al menos un administrador activo.  
+        -- Se revisa ANTES que "propia cuenta": si el único administrador intenta quitarse  
+        -- el rol o desactivarse, el mensaje correcto es este.  
+        ELSE IF @AntRolId = 4 AND @AntActivo = 1 AND (@RolId <> 4 OR @Activo = 0)  
+             AND (SELECT COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND RolId=4 AND Activo=1) <= 1  
+            SELECT @Codigo = -9, @Motivo = N'No se puede quitar al único administrador activo.'  
+  
+        -- Un administrador no puede cambiarse su propio rol ni desactivarse  
+        ELSE IF @UsuarioId = @IdUsuarioGlobal AND (@RolId <> @AntRolId OR @Activo = 0)  
+            SELECT @Codigo = -10, @Motivo = N'No puede cambiar su propio rol ni desactivar su propia cuenta.'  
+  -- Si se reactiva, se revisa el límite del plan  
+  ELSE IF @AntActivo = 0 AND @Activo = 1  
+  BEGIN  
+   SELECT @MaxUsuarios = PLA.MaxUsuarios  
+   FROM Institucion INS INNER JOIN PlanSuscripcion PLA ON PLA.PlanId = INS.PlanId  
+   WHERE INS.InstitucionId = @InstitucionId  
+  
+   SELECT @UsuariosActivos = COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND Activo=1  
+  
+   IF @MaxUsuarios IS NOT NULL AND @UsuariosActivos >= @MaxUsuarios  
+    SELECT @Codigo = -5, @Motivo = N'Se alcanzó el límite de usuarios del plan.'  
+  END  
+  
+  ---------------------------------------- SI NO PASA LAS VALIDACIONES ----------------------------------------  
+  IF @Codigo < 0  
+  BEGIN  
+   -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+   SET @DSC = N'Intento fallido de modificar el usuario: ' + @Motivo  
+   EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Actualizar', N'Usuarios', @ELEMENTO, @DSC, 0, @DireccionIp  
+   -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+   SELECT @Codigo  
+   RETURN  
+  END  
+  
+  ---------------------------------------- DETALLE DE CAMBIOS ----------------------------------------  
+  IF @AntNombre <> @Nombre  
+   SET @Cambios = @Cambios + N'Nombre: ' + @AntNombre + N' → ' + @Nombre + N'; '  
+  IF @AntApellidos <> @Apellidos  
+   SET @Cambios = @Cambios + N'Apellidos: ' + @AntApellidos + N' → ' + @Apellidos + N'; '  
+  IF @AntCorreo <> @Correo  
+   SET @Cambios = @Cambios + N'Correo: ' + @AntCorreo + N' → ' + @Correo + N'; '  
+  IF @AntRolId <> @RolId  
+   SET @Cambios = @Cambios + N'Rol: ' + @AntRol + N' → ' + (SELECT Nombre FROM Rol WHERE RolId=@RolId) + N'; '  
+  IF @AntTipoIdentificacionId <> @TipoIdentificacionId OR @AntIdentificacion <> @Identificacion  
+   SET @Cambios = @Cambios + N'Identificación: ' + @AntTipoIdentificacion + N' ' + @AntIdentificacion + N' → '  
+                + (SELECT Nombre FROM TipoIdentificacion WHERE TipoIdentificacionId=@TipoIdentificacionId) + N' ' + @Identificacion + N'; '  
+  IF @AntNumeroInterno <> @NumeroInterno  
+   SET @Cambios = @Cambios + N'Número interno: ' + @AntNumeroInterno + N' → ' + @NumeroInterno + N'; '  
+  IF ISNULL(@AntCarreraId,-1) <> ISNULL(@CarreraId,-1)  
+   SET @Cambios = @Cambios + N'Carrera: ' + ISNULL(@AntCarrera,N'—') + N' → '  
+                + ISNULL((SELECT Nombre FROM Carrera WHERE CarreraId=@CarreraId),N'—') + N'; '  
+  IF ISNULL(@AntDepartamentoId,-1) <> ISNULL(@DepartamentoId,-1)  
+   SET @Cambios = @Cambios + N'Departamento: ' + ISNULL(@AntDepartamento,N'—') + N' → '  
+                + ISNULL((SELECT Nombre FROM Departamento WHERE DepartamentoId=@DepartamentoId),N'—') + N'; '  
+  IF ISNULL(@AntEquipoId,-1) <> ISNULL(@EquipoId,-1)  
+   SET @Cambios = @Cambios + N'Equipo: ' + ISNULL(@AntEquipo,N'—') + N' → '  
+                + ISNULL((SELECT Nombre FROM EquipoSoporte WHERE EquipoId=@EquipoId),N'—') + N'; '  
+  IF @AntActivo <> @Activo  
+   SET @Cambios = @Cambios + N'Estado: ' + CASE @AntActivo WHEN 1 THEN N'Activo' ELSE N'Inactivo' END  
+                + N' → ' + CASE @Activo WHEN 1 THEN N'Activo' ELSE N'Inactivo' END + N'; '  
+  IF @Contrasena IS NOT NULL  
+   SET @Cambios = @Cambios + N'Contraseña: actualizada; '   -- nunca se guarda el valor  
+  
+  IF @Cambios = N'' SET @Cambios = N'Se guardó sin cambios.'  
+  
+  ---------------------------------------- ACTUALIZACION ----------------------------------------  
+  BEGIN TRANSACTION  
+  
+   UPDATE Usuario  
+   SET RolId=@RolId, CarreraId=@CarreraId, DepartamentoId=@DepartamentoId, EquipoId=@EquipoId,  
+       TipoIdentificacionId=@TipoIdentificacionId, Identificacion=@Identificacion,  
+       NumeroInterno=@NumeroInterno, Nombre=@Nombre, Apellidos=@Apellidos, Correo=@Correo,  
+       Contrasena=ISNULL(@Contrasena, Contrasena), Activo=@Activo  
+   WHERE UsuarioId=@UsuarioId AND InstitucionId=@InstitucionId  
+  
+   -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+   SET @DSC = LEFT(@Cambios, 500)  
+   EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Actualizar', N'Usuarios', @ELEMENTO, @DSC, 1, @DireccionIp  
+   -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+  
+  COMMIT TRANSACTION  
+  
+  SELECT @UsuarioId  
+ END TRY  
+ BEGIN CATCH  
+  IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION  
+  
+  -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+  SET @DSC = N'Error al modificar el usuario: ' + ERROR_MESSAGE()  
+  EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Actualizar', N'Usuarios', @ELEMENTO, @DSC, 0, @DireccionIp  
+  -----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------  
+  
+  SELECT 0  
+ END CATCH  
+END  
 GO
 
 USE NaiaInc
 GO
 
 -- "Eliminar" = desactivar. No se borra la fila para conservar tiquetes, comentarios y auditoría.
-CREATE OR ALTER PROCEDURE SP_ELIMINA_USUARIOS
+CREATE OR ALTER PROCEDURE dbo.SP_ELIMINA_USUARIOS
 (
-@InstitucionId    INT,
-@UsuarioId        INT,
-@IdUsuarioGlobal  INT,
-@DireccionIp      VARCHAR(45)
+    @InstitucionId   INT,
+    @UsuarioId       INT,
+    @IdUsuarioGlobal INT,
+    @DireccionIp     VARCHAR(45)
 )
-AS BEGIN
-	SET NOCOUNT ON;
-	SET XACT_ABORT ON;
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
 
-	DECLARE @Codigo INT = 0
-	DECLARE @Motivo NVARCHAR(300)
-	DECLARE @DSC NVARCHAR(500)
-	DECLARE @ELEMENTO NVARCHAR(150)
-	DECLARE @RolId TINYINT
-	DECLARE @Activo BIT
+    DECLARE @Codigo INT = 0;
+    DECLARE @Motivo NVARCHAR(300);
+    DECLARE @DSC NVARCHAR(500);
+    DECLARE @ELEMENTO NVARCHAR(150);
+    DECLARE @RolId TINYINT;
+    DECLARE @Activo BIT;
+    DECLARE @AdministradoresActivos INT;
 
-	BEGIN TRY
-		-- Validamos primero que el registro exista antes de intentar desactivarlo
-		IF NOT EXISTS (SELECT 1 FROM Usuario WHERE UsuarioId=@UsuarioId AND InstitucionId=@InstitucionId)
-		BEGIN
-			SELECT -2 /*NO SE PUEDE ELIMINAR: EL REGISTRO NO EXISTE*/
-			RETURN
-		END
+    BEGIN TRY
+        BEGIN TRANSACTION;
 
-		SELECT @ELEMENTO = Nombre + N' ' + Apellidos + N' (' + NumeroInterno + N')',
-		       @RolId = RolId, @Activo = Activo
-		FROM Usuario
-		WHERE UsuarioId = @UsuarioId
+        -- Todas las desactivaciones consultan primero el mismo conjunto
+        -- de administradores activos de la institución.
+        SELECT @AdministradoresActivos = COUNT(*)
+        FROM Usuario WITH (UPDLOCK, HOLDLOCK)
+        WHERE InstitucionId = @InstitucionId
+          AND RolId = 4
+          AND Activo = 1;
 
-		---------------------------------------- VALIDACIONES ----------------------------------------
-		IF NOT EXISTS (SELECT 1 FROM Usuario USR INNER JOIN Rol ROL ON ROL.RolId = USR.RolId
-		               WHERE USR.UsuarioId = @IdUsuarioGlobal AND USR.InstitucionId = @InstitucionId
-		                 AND USR.Activo = 1 AND ROL.PuedeAdministrar = 1)
-			SELECT @Codigo = -3, @Motivo = N'No tiene permisos para desactivar usuarios.'
+        -- Obtener los datos del usuario y comprobar su existencia
+        -- con una sola lectura.
+        SELECT
+            @ELEMENTO = CONCAT(Nombre, N' ', Apellidos, N' (', NumeroInterno, N')'),
+            @RolId = RolId,
+            @Activo = Activo
+        FROM Usuario WITH (UPDLOCK, HOLDLOCK)
+        WHERE InstitucionId = @InstitucionId
+          AND UsuarioId = @UsuarioId;
 
-		ELSE IF @Activo = 0
-			SELECT @Codigo = -6, @Motivo = N'El usuario ya está desactivado.'
+        IF @@ROWCOUNT = 0
+        BEGIN
+            COMMIT TRANSACTION;
+            SELECT -2;
+            RETURN;
+        END;
 
-		ELSE IF @UsuarioId = @IdUsuarioGlobal
-			SELECT @Codigo = -6, @Motivo = N'No puede desactivar su propia cuenta.'
+        -------------------------------- VALIDACIONES --------------------------------
+        IF NOT EXISTS
+        (
+            SELECT 1
+            FROM Usuario AS USR WITH (HOLDLOCK)
+            INNER JOIN Rol AS ROL WITH (HOLDLOCK)
+                ON ROL.RolId = USR.RolId
+            WHERE USR.UsuarioId = @IdUsuarioGlobal
+              AND USR.InstitucionId = @InstitucionId
+              AND USR.Activo = 1
+              AND ROL.PuedeAdministrar = 1
+        )
+            SELECT @Codigo = -3,
+                   @Motivo = N'No tiene permisos para desactivar usuarios.';
 
-		ELSE IF @RolId = 4 AND (SELECT COUNT(*) FROM Usuario WHERE InstitucionId=@InstitucionId AND RolId=4 AND Activo=1) <= 1
-			SELECT @Codigo = -6, @Motivo = N'No se puede desactivar al único administrador activo.'
+        ELSE IF @Activo = 0
+            SELECT @Codigo = -6,
+                   @Motivo = N'El usuario ya está desactivado.';
 
-		---------------------------------------- SI NO PASA LAS VALIDACIONES ----------------------------------------
-		IF @Codigo < 0
-		BEGIN
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-			SET @DSC = N'Intento fallido de desactivar el usuario: ' + @Motivo
-			EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Desactivar', N'Usuarios', @ELEMENTO, @DSC, 0, @DireccionIp
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-			SELECT @Codigo
-			RETURN
-		END
+        ELSE IF @RolId = 4 AND @AdministradoresActivos <= 1
+            SELECT @Codigo = -9,
+                   @Motivo = N'No se puede desactivar al único administrador activo.';
 
-		---------------------------------------- DESACTIVACION ----------------------------------------
-		BEGIN TRANSACTION
+        ELSE IF @UsuarioId = @IdUsuarioGlobal
+            SELECT @Codigo = -10,
+                   @Motivo = N'No puede desactivar su propia cuenta.';
 
-			UPDATE Usuario
-			SET Activo = 0
-			WHERE UsuarioId=@UsuarioId AND InstitucionId=@InstitucionId
+        -------------------------- VALIDACIÓN RECHAZADA --------------------------
+        IF @Codigo < 0
+        BEGIN
+            SET @DSC = N'Intento fallido de desactivar el usuario: ' + @Motivo;
 
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-			SET @DSC = N'Desactivó al usuario. Ya no podrá iniciar sesión.'
-			EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Desactivar', N'Usuarios', @ELEMENTO, @DSC, 1, @DireccionIp
-			-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
+            EXEC SP_INSERTA_AUDITORIA
+                @InstitucionId, @IdUsuarioGlobal, N'Desactivar', N'Usuarios',
+                @ELEMENTO, @DSC, 0, @DireccionIp;
 
-		COMMIT TRANSACTION
+            COMMIT TRANSACTION;
+            SELECT @Codigo;
+            RETURN;
+        END;
 
-		SELECT @UsuarioId
-	END TRY
-	BEGIN CATCH
-		IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION
+        ------------------------------- DESACTIVACIÓN -------------------------------
+        UPDATE Usuario
+        SET Activo = 0
+        WHERE InstitucionId = @InstitucionId
+          AND UsuarioId = @UsuarioId;
 
-		-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
-		SET @DSC = N'Error al desactivar el usuario: ' + ERROR_MESSAGE()
-		EXEC SP_INSERTA_AUDITORIA @InstitucionId, @IdUsuarioGlobal, N'Desactivar', N'Usuarios', @ELEMENTO, @DSC, 0, @DireccionIp
-		-----------------------PARA EL CONTROL DE AUDITORIA DEL SISTEMA-------------------------------------------
+        SET @DSC = N'Desactivó al usuario. Ya no podrá iniciar sesión.';
 
-		SELECT 0
-	END CATCH
-END
+        EXEC SP_INSERTA_AUDITORIA
+            @InstitucionId, @IdUsuarioGlobal, N'Desactivar', N'Usuarios',
+            @ELEMENTO, @DSC, 1, @DireccionIp;
+
+        COMMIT TRANSACTION;
+        SELECT @UsuarioId;
+    END TRY
+    BEGIN CATCH
+        SET @DSC = N'Error al desactivar el usuario: ' + ERROR_MESSAGE();
+
+        IF XACT_STATE() <> 0
+            ROLLBACK TRANSACTION;
+
+        BEGIN TRY
+            EXEC SP_INSERTA_AUDITORIA
+                @InstitucionId, @IdUsuarioGlobal, N'Desactivar', N'Usuarios',
+                @ELEMENTO, @DSC, 0, @DireccionIp;
+        END TRY
+        BEGIN CATCH
+            -- Conservar el código de error si también falla la auditoría.
+            SELECT 0;
+            RETURN;
+        END CATCH;
+
+        SELECT 0;
+    END CATCH;
+END;
 GO
 
 
