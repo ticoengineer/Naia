@@ -155,7 +155,8 @@ function Usuarios_RenderTabla(datos) {
 
     for (var i = 0; i < datos.length; i++) {
         var u = datos[i];
-        var claseEstado = u.Activo === "True" ? "estado-activo" : "estado-inactivo";
+
+        var claseEstado = u.Activo === "True"? "badge badge--activo" : "badge badge--inactivo";
         var estadoTexto = u.Activo === "True" ? "Activo" : "Inactivo";
         var carreraDep = u.Carrera || u.Departamento || "-";
         if (u.Equipo) carreraDep += " / " + u.Equipo;
@@ -174,7 +175,8 @@ function Usuarios_RenderTabla(datos) {
             (u.Activo === "True"
                 ? '<button type="button" class="btn-icon btn-icon--delete btn-eliminar" ' +
                 'title="Desactivar" aria-label="Desactivar usuario">🗑️</button>'
-                : '') +
+                : '<button type="button" class="btn-icon btn-icon--activar btn-activar" ' +
+                'title="Activar" aria-label="Activar usuario">♻️</button>') +
             '</td>' +
             '</tr>';
 
@@ -186,6 +188,14 @@ function Usuarios_RenderTabla(datos) {
                 Usuarios_Eliminar(evento.data.usuarioId, evento.data.nombre);
             }
         );
+        filaUsuario.find(".btn-activar").on(
+            "click",
+            { usuarioId: u.UsuarioId, nombre: u.NombreCompleto },
+            function (evento) {
+                Usuarios_Activar(evento.data.usuarioId, evento.data.nombre);
+            }
+        );
+
         tbody.append(filaUsuario);
     }
 }
@@ -193,6 +203,17 @@ function Usuarios_RenderTabla(datos) {
 // -------------------- CAMBIO DE ROL (condicional) --------------------
 function Usuarios_CambioRol() {
     var rolId = parseInt($("#usr_ddlRol").val()) || 0;
+
+    var departamento = $("#usr_ddlDepartamento");
+    departamento.prop("disabled", rolId === 4);
+
+    if (rolId === 4) {
+        var administracionGeneral = departamento.find("option").filter(function () {
+            return this.text.trim().toLowerCase() === "administración general";
+        });
+
+        departamento.val(administracionGeneral.val() || "");
+    }
 
     // Roles 1,2 = Estudiante, Profesor -> muestran Carrera
     // Roles 3,4 = Soporte tecnico, Administrativo -> muestran Departamento
@@ -254,9 +275,10 @@ function Usuarios_AbrirModalNuevo() {
     $("#usr_filaEstado").hide();
     $("#usr_grupoContrasena").show();
     $("#usr_lblContrasena").html('Contrase&#241;a <span class="requerido">*</span>');
-    $("#usr_modal").fadeIn(200);
+    $("#usr_ddlRol, #usr_ddlEstado").prop("disabled", false);
+    $("#usr_avisoCuentaPropia").prop("hidden", true);
+    $("#usr_modal").css("display", "flex");
 }
-
 // -------------------- EDITAR --------------------
 function Usuarios_Editar(usuarioId) {
     if (!ValidarSesion()) return;
@@ -286,12 +308,16 @@ function Usuarios_Editar(usuarioId) {
                 $("#usr_ddlEquipo").val(u.EquipoId || "");
                 $("#usr_ddlEstado").val(u.Activo.toLowerCase());
                 $("#usr_filaEstado").show();
+                var esCuentaPropia = String(usuarioId) === String(g_UsuarioId);
+
+                $("#usr_ddlRol, #usr_ddlEstado").prop("disabled", esCuentaPropia);
+                $("#usr_avisoCuentaPropia").prop("hidden", !esCuentaPropia);
                 $("#usr_grupoContrasena").show();
                 $("#usr_lblContrasena").html('Contrase&#241;a <small>(dejar vac&#237;o para no cambiar)</small>');
                 Usuarios_CambioRol();
-                $("#usr_modal").fadeIn(200);
+                $("#usr_modal").css("display", "flex");
             } else {
-                Swal.fire("Error", "No se pudo obtener la informacion del usuario.", "error");
+                Swal.fire("Error", "No se pudo obtener la información del usuario.", "error");
             }
         },
         error: function () {
@@ -314,11 +340,11 @@ function Usuarios_Guardar() {
     var contrasena = $("#usr_txtContrasena").val();
 
     if (!nombre || !apellidos || !rolId || !correo || !tipoIdId || !identificacion || !numeroInterno) {
-        Swal.fire("Atencion", "Completa todos los campos obligatorios.", "warning");
+        Swal.fire("Atención", "Completa todos los campos obligatorios.", "warning");
         return;
     }
     if (!usr_esEdicion && !contrasena) {
-        Swal.fire("Atencion", "La contrasena es obligatoria para usuarios nuevos.", "warning");
+        Swal.fire("Atención", "La contrasena es obligatoria para usuarios nuevos.", "warning");
         return;
     }
 
@@ -329,10 +355,17 @@ function Usuarios_Guardar() {
 
     if (rolNum === 1 || rolNum === 2) {
         carreraId = $("#usr_ddlCarrera").val();
-        if (!carreraId) { Swal.fire("Atencion", "Selecciona una carrera.", "warning"); return; }
+        if (!carreraId) { Swal.fire("Atención", "Selecciona una carrera.", "warning"); return; }
     } else if (rolNum === 3 || rolNum === 4) {
         departamentoId = $("#usr_ddlDepartamento").val();
-        if (!departamentoId) { Swal.fire("Atencion", "Selecciona un departamento.", "warning"); return; }
+        if (!departamentoId) {
+            var mensaje = rolNum === 4
+                ? "Comprueba que Administración General esté activo en el catálogo de departamentos."
+                : "Selecciona un departamento.";
+
+            Swal.fire("Atención", mensaje, "warning");
+            return;
+        }
         if (rolNum === 3) equipoId = $("#usr_ddlEquipo").val() || "";
     }
 
@@ -365,7 +398,7 @@ function Usuarios_Guardar() {
             var mensaje = partes[1];
 
             if (parseInt(codigo) > 0) {
-                Swal.fire("Exito", mensaje, "success");
+                Swal.fire("Éxito", mensaje, "success");
                 Usuarios_CerrarModal();
                 Usuarios_Listar();
             } else {
@@ -373,7 +406,7 @@ function Usuarios_Guardar() {
             }
         },
         error: function () {
-            Swal.fire("Error", "Ocurrio un error inesperado. Intenta de nuevo.", "error");
+            Swal.fire("Error", "Ocurrió un error inesperado. Intenta de nuevo.", "error");
         }
     });
 }
@@ -384,11 +417,11 @@ function Usuarios_Eliminar(usuarioId, nombre) {
 
     Swal.fire({
         title: "Desactivar usuario",
-        text: "¿Estas seguro de desactivar al usuario \"" + nombre + "\"?",
+        text: "¿Estás seguro de desactivar al usuario \"" + nombre + "\"?",
         icon: "warning",
         showCancelButton: true,
         confirmButtonColor: "#d33",
-        confirmButtonText: "Si, desactivar",
+        confirmButtonText: "Sí, desactivar",
         cancelButtonText: "Cancelar"
     }).then(function (result) {
         if (result.isConfirmed) {
@@ -411,14 +444,95 @@ function Usuarios_Eliminar(usuarioId, nombre) {
                     }
                 },
                 error: function () {
-                    Swal.fire("Error", "Ocurrio un error inesperado. Intenta de nuevo.", "error");
+                    Swal.fire("Error", "Ocurrió un error inesperado. Intenta de nuevo.", "error");
                 }
             });
         }
     });
 }
 
+function Usuarios_Activar(usuarioId, nombre) {
+    if (!ValidarSesion()) return;
+
+    Swal.fire({
+        title: "Activar usuario",
+        text: "¿Quieres reactivar la cuenta de " + nombre + "?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Sí, activar",
+        cancelButtonText: "Cancelar"
+    }).then(function (resultado) {
+        if (!resultado.isConfirmed) return;
+
+        var consulta = [
+            g_InstitucionId,
+            g_UsuarioId,
+            usuarioId.toString()
+        ];
+
+        $.ajax({
+            type: "POST",
+            url: "frmPanelAdmin.aspx/InfoUsuario",
+            data: JSON.stringify({ obj_Parametros_JS: consulta }),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json"
+        }).then(function (respuesta) {
+            var usuario = respuesta.d && respuesta.d[0];
+
+            if (!usuario) {
+                Swal.fire("Error", "No se pudieron cargar los datos del usuario.", "error");
+                return;
+            }
+
+            if (String(usuario.Activo).toLowerCase() === "true") {
+                Usuarios_Listar();
+                Swal.fire("Usuario activo", "La cuenta ya está activa.", "info");
+                return;
+            }
+
+            // Mismo orden que recibe el WebMethod ActualizarUsuario.
+            var parametros = [
+                g_InstitucionId,            // [0] Institución
+                g_UsuarioId,                // [1] Administrador que realiza la acción
+                usuario.UsuarioId,          // [2] Cuenta seleccionada
+                usuario.RolId,              // [3]
+                usuario.CarreraId,          // [4]
+                usuario.DepartamentoId,     // [5]
+                usuario.EquipoId,           // [6]
+                usuario.TipoIdentificacionId, // [7]
+                usuario.Identificacion,     // [8]
+                usuario.NumeroInterno,      // [9]
+                usuario.Nombre,             // [10]
+                usuario.Apellidos,          // [11]
+                usuario.Correo,             // [12]
+                "",                         // [13] Conservar la contraseña
+                "true"                      // [14] Reactivar la cuenta
+            ];
+
+            return $.ajax({
+                type: "POST",
+                url: "frmPanelAdmin.aspx/ActualizarUsuario",
+                data: JSON.stringify({ obj_Parametros_JS: parametros }),
+                contentType: "application/json; charset=utf-8",
+                dataType: "json"
+            }).then(function (respuestaActualizacion) {
+                var partes = respuestaActualizacion.d.split("<SPLITER>");
+
+                if (Number(partes[0]) > 0) {
+                    Usuarios_Listar();
+                    Swal.fire("Usuario activado", "La cuenta se reactivó correctamente.", "success");
+                } else {
+                    Swal.fire("Error", partes[1] || "No se pudo reactivar la cuenta.", "error");
+                }
+            });
+        }).fail(function () {
+            Swal.fire("Error", "No se pudo completar la solicitud de reactivación.", "error");
+        });
+    });
+}
+
 // -------------------- CERRAR MODAL --------------------
+
 function Usuarios_CerrarModal() {
-    $("#usr_modal").fadeOut(200);
+    $("#usr_modal").hide();
 }

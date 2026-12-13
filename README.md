@@ -201,6 +201,12 @@ Para empezar de cero se puede correr `reset_naia.sql` (**borra la base `NaiaInc`
 | `-4` | Datos inválidos |
 | `-5` | Límite del plan alcanzado |
 | `-6` | Regla de negocio (ej. no se puede desactivar *Administración General*) |
+| `-7` | El correo no pertenece al dominio de la institución. |
+| `-8` | Ya existe un usuario con el mismo tipo y número de identificación en la institución. |
+| `-9` | La operación dejaría a la institución sin administradores activos. |
+| `-10` | El administrador intenta cambiar su propio rol o desactivar su propia cuenta. |
+| `-11` | Ya existe un usuario con ese carné o número de empleado en la institución. |
+| `-12` | No existe un departamento «Administración General» activo en la institución para asignar al usuario administrativo. |
 
 ### Capas
 

@@ -157,14 +157,15 @@ namespace PL_Naia_ASPNET.Admin
 
                 switch (obj_DAL.sValorScalar)
                 {
-                    case "-1": return "-1<SPLITER>Ya existe un usuario con ese correo, identificacion o numero interno.";
-                    case "-3": return "-3<SPLITER>No tienes permisos para crear usuarios.";
-                    case "-4": return "-4<SPLITER>Hay campos obligatorios vacios o datos invalidos.";
-                    case "-5": return "-5<SPLITER>Se alcanzo el limite de usuarios del plan.";
-                    case "0":  return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
+					case "-1": return "-1<SPLITER>Ya existe un usuario con ese correo.";
+					case "-3": return "-3<SPLITER>No tienes permisos para crear usuarios.";
+                    case "-4": return "-4<SPLITER>Hay campos obligatorios vacíos o datos inválidos.";
+                    case "-5": return "-5<SPLITER>Se alcanzó el límite de usuarios del plan.";
+                    case "0":  return "0<SPLITER>Ocurrió un error inesperado. Intenta de nuevo.";
 					case "-7": return "-7<SPLITER>El correo no pertenece al dominio de la universidad.";
 					case "-8": return "-8<SPLITER>Ya existe un usuario con esa identificación.";
 					case "-11": return "-11<SPLITER>Ya existe un usuario con ese carné o número de empleado.";
+					case "-12": return "-12<SPLITER>No existe un departamento Administración General activo en esta institución.";
 					default:
 						int usuarioId;
 						if (int.TryParse(obj_DAL.sValorScalar, out usuarioId) && usuarioId > 0)
@@ -175,7 +176,7 @@ namespace PL_Naia_ASPNET.Admin
             }
             catch (Exception)
             {
-                return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
+                return "0<SPLITER>Ocurrió un error inesperado. Intenta de nuevo.";
             }
         }
 
@@ -214,15 +215,19 @@ namespace PL_Naia_ASPNET.Admin
 
                 switch (obj_DAL.sValorScalar)
                 {
-                    case "-1": return "-1<SPLITER>Ya existe un usuario con ese correo, identificacion o numero interno.";
-                    case "-2": return "-2<SPLITER>El usuario no fue encontrado.";
+					case "-1": return "-1<SPLITER>Ya existe un usuario con ese correo.";
+					case "-2": return "-2<SPLITER>El usuario no fue encontrado.";
                     case "-3": return "-3<SPLITER>No tienes permisos para modificar usuarios.";
                     case "-4": return "-4<SPLITER>Hay campos obligatorios vacios o datos invalidos.";
-                    case "-5": return "-5<SPLITER>Se alcanzo el limite de usuarios del plan.";
-                    case "-6": return "-6<SPLITER>No se puede realizar esa accion.";
-                    case "0":  return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
+                    case "-5": return "-5<SPLITER>Se alcanzó el límite de usuarios del plan.";
+                    case "-6": return "-6<SPLITER>No se puede realizar esa acción.";
+                    case "0":  return "0<SPLITER>Ocurrió un error inesperado. Intenta de nuevo.";
 					case "-7": return "-7<SPLITER>El correo no pertenece al dominio de la universidad.";
 					case "-8": return "-8<SPLITER>Ya existe un usuario con esa identificación.";
+					case "-9": return "-9<SPLITER>La institución debe conservar al menos un administrador activo.";
+					case "-10": return "-10<SPLITER>No puedes cambiar tu propio rol ni desactivar tu cuenta.";
+					case "-11": return "-11<SPLITER>Ya existe un usuario con ese carné o número de empleado.";
+					case "-12": return "-12<SPLITER>No existe un departamento Administración General activo en esta institución.";
 					default:
 						int resultado;
 						if (int.TryParse(obj_DAL.sValorScalar, out resultado) && resultado > 0)
@@ -233,7 +238,7 @@ namespace PL_Naia_ASPNET.Admin
             }
             catch (Exception)
             {
-                return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
+                return "0<SPLITER>Ocurrió un error inesperado. Intenta de nuevo.";
             }
         }
 
@@ -281,7 +286,7 @@ namespace PL_Naia_ASPNET.Admin
 			}
             catch (Exception)
             {
-                return "0<SPLITER>Ocurrio un error inesperado. Intenta de nuevo.";
+                return "0<SPLITER>Ocurrió un error inesperado. Intenta de nuevo.";
             }
         }
 
