@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Web.Services;
+using System.Web;
 using DAL_Naia_ASPNET.Entidades;
 using BLL_Naia_ASPNET.Entidades;
 
@@ -55,7 +56,7 @@ namespace PL_Naia_ASPNET.Admin
                 obj_DAL.iPlanId = Convert.ToInt32(obj_Parametros_JS[2]);
                 obj_DAL.sNombreInstitucion = obj_Parametros_JS[3];
                 obj_DAL.sSiglas = obj_Parametros_JS[4];
-                obj_DAL.sDireccionIp = obj_Parametros_JS[5];
+                obj_DAL.sDireccionIp = HttpContext.Current.Request.UserHostAddress;
 
                 obj_BLL.Actualizar_Institucion(ref obj_DAL);
 

@@ -60,17 +60,17 @@ function res_RenderDonut(d) {
     }
 
     var valores = [
-        parseInt(d.Abiertos) || 0,
-        parseInt(d.Nuevos) || 0,
-        parseInt(d.Vencidos) || 0,
-        parseInt(d.VencenHoy) || 0,
-        parseInt(d.CerradosEsteMes) || 0
+        parseInt(d.Asignados) || 0,
+        parseInt(d.Asignados) || 0,
+        parseInt(d.EnProgreso) || 0,
+        parseInt(d.EnEspera) || 0,
+        parseInt(d.Resueltos) || 0
     ];
 
     res_donutChart = new Chart(ctx, {
         type: 'doughnut',
         data: {
-            labels: ['Abiertos', 'Nuevos', 'Vencidos', 'Vencen hoy', 'Cerrados'],
+            labels: ['Nuevos', 'Asignados', 'En progreso', 'En espera', 'Resueltos'],
             datasets: [{
                 data: valores,
                 backgroundColor: ['#3C4F76', '#383F51', '#DDDBF1', '#D1BEB0', '#AB9F9D'],
@@ -80,6 +80,7 @@ function res_RenderDonut(d) {
         },
         options: {
             responsive: true,
+            maintainAspectRatio: false,
             plugins: {
                 legend: {
                     position: 'bottom',

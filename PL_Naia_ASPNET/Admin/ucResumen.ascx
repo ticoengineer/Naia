@@ -49,8 +49,8 @@
 
     <!-- ====== Gráfica donut de tiquetes ====== -->
     <div class="admin-card" style="margin-bottom: 1.5rem;">
-        <h3 class="admin-card__title">Distribución de tiquetes</h3>
-        <div style="max-width: 320px; margin: 0 auto;">
+        <h3 class="admin-card__title">Tiquetes abiertos por estado</h3>
+        <div style="position: relative; height: 280px; max-width: 320px; margin: 0 auto;">
             <canvas id="res_chartDonut"></canvas>
         </div>
     </div>

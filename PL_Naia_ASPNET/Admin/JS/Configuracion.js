@@ -116,7 +116,6 @@ function cfg_Guardar() {
         planId,           // [2] PlanId
         nombre,           // [3] NombreInstitucion
         siglas,           // [4] Siglas
-        ""                // [5] DireccionIp
     ];
 
     $.ajax({
