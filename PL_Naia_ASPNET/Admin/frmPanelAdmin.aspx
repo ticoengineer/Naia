@@ -43,12 +43,7 @@
                     <a href="#resumen" class="activo" data-seccion="resumen">
                         Resumen
                     </a>
-
-                    <a href="#tiquetes" data-seccion="tiquetes">
-                        Tiquetes
-                    </a>
-
-                    <a href="#usuarios" data-seccion="usuarios">
+<a href="#usuarios" data-seccion="usuarios">
                         Usuarios
                     </a>
 
@@ -126,13 +121,7 @@
                     <section id="seccion-resumen" class="panel-seccion seccion">
                         <naia:Resumen runat="server" />
                     </section>
-
-                    <section id="seccion-tiquetes" class="panel-seccion seccion" hidden>
-                        <h1>Tiquetes</h1>
-                        <p>Sección pendiente de integración.</p>
-                    </section>
-
-                    <section id="seccion-usuarios" class="panel-seccion seccion" hidden>
+<section id="seccion-usuarios" class="panel-seccion seccion" hidden>
                         <naia:Usuarios runat="server" />
                     </section>
 
@@ -176,6 +165,7 @@
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="../JavaScript/jquery.cookie.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
 <!-- Sesión: valida cookies, rol, datos del usuario y cierre de sesión -->
 <script src="../JavaScript/Sesion.js?v=2"></script>
@@ -186,12 +176,12 @@
 <script src="JS/Carreras.js?v=4"></script>
 <script src="JS/Departamentos.js?v=4"></script>
 <script src="JS/Equipos.js?v=6"></script>
-<script src="JS/Usuarios.js?v=9"></script>
-<script src="JS/Auditoria.js?v=3"></script>
-<script src="JS/Configuracion.js?v=3"></script>
-<script src="JS/Resumen.js?v=3"></script>
+<script src="JS/Usuarios.js?v=3"></script>
+<script src="JS/Auditoria.js?v=5"></script>
+<script src="JS/Configuracion.js?v=5"></script>
+<script src="JS/Resumen.js?v=5"></script>
 <script src="JS/Miembros.js?v=1"></script>
-<script src="JS/Panel.js"></script>
+<script src="JS/Panel.js?v=2"></script>
 
 </body>
 </html>

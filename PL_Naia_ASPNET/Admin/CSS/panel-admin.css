@@ -655,3 +655,88 @@ body {
     font-size: .88rem;
     color: #6B7080;
 }
+
+/* ---------- 21. Filtros de auditoria ---------- */
+.admin-filters__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: flex-end;
+}
+.admin-filters__row .field {
+    min-width: 140px;
+    flex: 0 1 auto;
+}
+.admin-filters__row .input__control,
+.admin-filters__row .select__control {
+    min-width: 140px;
+}
+.admin-filters__actions {
+    display: flex;
+    gap: .5rem;
+    margin-top: .75rem;
+}
+
+/* ---------- 22. Tarjetas del dashboard (Resumen) ---------- */
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.dashboard-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+    text-align: center;
+    transition: box-shadow .15s;
+}
+.dashboard-card:hover {
+    box-shadow: var(--shadow-sm);
+}
+.dashboard-card__value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: .25rem;
+}
+.dashboard-card__label {
+    font-size: .85rem;
+    color: var(--color-muted);
+    font-weight: 500;
+}
+
+/* Colores por tipo de tarjeta */
+.dashboard-card--dusk   .dashboard-card__value { color: var(--naia-dusk); }
+.dashboard-card--success .dashboard-card__value { color: var(--color-success); }
+.dashboard-card--danger  .dashboard-card__value { color: var(--color-danger); }
+.dashboard-card--warn    .dashboard-card__value { color: #E65100; }
+.dashboard-card--info    .dashboard-card__value { color: var(--naia-charcoal); }
+
+/* ---------- 23. Tarjeta con contenido (Configuracion) ---------- */
+.admin-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+}
+.admin-card__title {
+    margin: 0 0 1rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--naia-charcoal);
+}
+
+/* ---------- 24. Responsive extras ---------- */
+@media (max-width: 768px) {
+    .admin-filters__row {
+        flex-direction: column;
+    }
+    .admin-filters__row .field {
+        min-width: 100%;
+    }
+    .dashboard-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}

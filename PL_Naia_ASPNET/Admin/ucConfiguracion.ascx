@@ -1,93 +1,105 @@
 <%@ Control Language="C#" AutoEventWireup="true" %>
 
-<!-- ========== SECCION CONFIGURACION ========== -->
-<div id="seccion_configuracion">
-    <h2>Configuracion</h2>
+<%--
+    User Control: Seccion de Configuracion del panel de administracion.
+    Se muestra/oculta desde Panel.js cuando el admin navega a esta seccion.
+    Prefijo "cfg" en todos los IDs para evitar choques con otras secciones.
+    Permite editar nombre, siglas y plan de la institucion.
+--%>
 
-    <!-- INFO INSTITUCION (solo lectura) -->
-    <div class="card mb-3">
-        <div class="card-header">
-            <h5>Informacion de la Institucion</h5>
+<div id="seccionConfiguracion" class="admin-section">
+
+    <!-- ====== Encabezado de la seccion ====== -->
+    <div class="admin-section__header">
+        <div>
+            <h2 class="admin-section__title">Configuración</h2>
+            <p class="admin-section__subtitle">Datos generales de la institución y plan contratado.</p>
         </div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="form-group">
-                        <label>Nombre de la Institucion</label>
-                        <input type="text" id="cfg_nombre" class="form-control" maxlength="100" />
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="form-group">
-                        <label>Siglas</label>
-                        <input type="text" id="cfg_siglas" class="form-control" maxlength="10" />
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="form-group">
-                        <label>Plan</label>
-                        <select id="cfg_plan" class="form-control">
-                            <option value="">Cargando...</option>
-                        </select>
-                    </div>
+        <button id="btnCfgGuardar" class="btn btn--primary" type="button" onclick="cfg_Guardar()">
+            Guardar cambios
+        </button>
+    </div>
+
+    <!-- ====== Informacion de la Institucion ====== -->
+    <div class="admin-card">
+        <h3 class="admin-card__title">Información de la institución</h3>
+
+        <div class="form__grid">
+            <div class="field">
+                <label class="field__label" for="cfg_nombre">Nombre <span class="required">*</span></label>
+                <div class="input">
+                    <input id="cfg_nombre" class="input__control" type="text" maxlength="100"
+                           placeholder="Nombre de la institución" />
                 </div>
             </div>
-            <div class="row">
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label>Dominio de Correo</label>
-                        <input type="text" id="cfg_dominio" class="form-control" disabled />
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label>Usuarios Activos / Max</label>
-                        <input type="text" id="cfg_usuarios" class="form-control" disabled />
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label>Fecha de Creacion</label>
-                        <input type="text" id="cfg_fechaCreacion" class="form-control" disabled />
-                    </div>
+
+            <div class="field">
+                <label class="field__label" for="cfg_siglas">Siglas <span class="required">*</span></label>
+                <div class="input">
+                    <input id="cfg_siglas" class="input__control" type="text" maxlength="10"
+                           placeholder="Ej. UAM" />
                 </div>
             </div>
-            <div class="row">
-                <div class="col-md-12 text-right" style="margin-top:10px;">
-                    <button type="button" class="btn btn-success" onclick="Configuracion_Guardar()">
-                        <i class="fas fa-save"></i> Guardar Cambios
-                    </button>
+
+            <div class="field">
+                <label class="field__label" for="cfg_plan">Plan <span class="required">*</span></label>
+                <div class="select">
+                    <select id="cfg_plan" class="select__control">
+                        <option value="">Cargando...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="cfg_dominio">Dominio de correo</label>
+                <div class="input">
+                    <input id="cfg_dominio" class="input__control" type="text" disabled />
+                </div>
+                <p class="field__hint">No editable</p>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="cfg_usuarios">Usuarios activos / Máx</label>
+                <div class="input">
+                    <input id="cfg_usuarios" class="input__control" type="text" disabled />
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="cfg_fechaCreacion">Fecha de creación</label>
+                <div class="input">
+                    <input id="cfg_fechaCreacion" class="input__control" type="text" disabled />
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- INFO PLAN ACTUAL (solo lectura) -->
-    <div class="card">
-        <div class="card-header">
-            <h5>Detalle del Plan</h5>
-        </div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label>Plan Actual</label>
-                        <input type="text" id="cfg_planNombre" class="form-control" disabled />
-                    </div>
+    <!-- ====== Detalle del Plan ====== -->
+    <div class="admin-card" style="margin-top: 1.5rem;">
+        <h3 class="admin-card__title">Detalle del plan</h3>
+
+        <div class="form__grid">
+            <div class="field">
+                <label class="field__label" for="cfg_planNombre">Plan actual</label>
+                <div class="input">
+                    <input id="cfg_planNombre" class="input__control" type="text" disabled />
                 </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label>Max Usuarios</label>
-                        <input type="text" id="cfg_planMaxUsuarios" class="form-control" disabled />
-                    </div>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="cfg_planMaxUsuarios">Máx usuarios</label>
+                <div class="input">
+                    <input id="cfg_planMaxUsuarios" class="input__control" type="text" disabled />
                 </div>
-                <div class="col-md-4">
-                    <div class="form-group">
-                        <label>Precio Mensual</label>
-                        <input type="text" id="cfg_planPrecio" class="form-control" disabled />
-                    </div>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="cfg_planPrecio">Precio mensual</label>
+                <div class="input">
+                    <input id="cfg_planPrecio" class="input__control" type="text" disabled />
                 </div>
             </div>
         </div>
     </div>
+
 </div>

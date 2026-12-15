@@ -10,7 +10,6 @@
 
     const seccionesValidas = [
         "resumen",
-        "tiquetes",
         "usuarios",
         "carreras",
         "departamentos",
@@ -23,6 +22,8 @@
 
     const seccionesCargadas = new Set();
 
+    const seccionesSiempreRecargar = new Set(["auditoria", "resumen"]);
+
     const funcionesAlAbrir = {
         resumen: "Resumen_AlAbrir",
         usuarios: "Usuarios_AlAbrir",
@@ -33,7 +34,6 @@
         categorias: "Categorias_AlAbrir",
         auditoria: "Auditoria_AlAbrir",
         configuracion: "Configuracion_AlAbrir",
-        tiquetes: "Tiquetes_AlAbrir"
     };
 
     function Panel_MostrarSeccion(nombre) {
@@ -58,7 +58,7 @@
             }
         });
 
-        if (!seccionesCargadas.has(nombre)) {
+        if (!seccionesCargadas.has(nombre) || seccionesSiempreRecargar.has(nombre)) {
 
             const nombreFuncion = funcionesAlAbrir[nombre];
             const funcion = window[nombreFuncion];

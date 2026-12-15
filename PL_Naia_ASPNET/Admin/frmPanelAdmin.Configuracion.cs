@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Web.Services;
+using System.Web;
 using DAL_Naia_ASPNET.Entidades;
 using BLL_Naia_ASPNET.Entidades;
 
@@ -23,7 +24,7 @@ namespace PL_Naia_ASPNET.Admin
                 obj_BLL.Info_Institucion(ref obj_DAL);
 
                 if (!string.IsNullOrEmpty(obj_DAL.sMSJError))
-                    return new List<Dictionary<string, string>>();
+                    return new { Error = obj_DAL.sMSJError };
 
                 List<Dictionary<string, string>> lista = new List<Dictionary<string, string>>();
                 foreach (System.Data.DataRow fila in obj_DAL.dtDatos.Rows)
@@ -35,9 +36,9 @@ namespace PL_Naia_ASPNET.Admin
                 }
                 return lista;
             }
-            catch
+            catch (Exception ex)
             {
-                return new List<Dictionary<string, string>>();
+                return new { Error = ex.Message };
             }
         }
 
@@ -55,7 +56,7 @@ namespace PL_Naia_ASPNET.Admin
                 obj_DAL.iPlanId = Convert.ToInt32(obj_Parametros_JS[2]);
                 obj_DAL.sNombreInstitucion = obj_Parametros_JS[3];
                 obj_DAL.sSiglas = obj_Parametros_JS[4];
-                obj_DAL.sDireccionIp = obj_Parametros_JS[5];
+                obj_DAL.sDireccionIp = HttpContext.Current.Request.UserHostAddress;
 
                 obj_BLL.Actualizar_Institucion(ref obj_DAL);
 
@@ -96,7 +97,7 @@ namespace PL_Naia_ASPNET.Admin
                 obj_BLL.Listar_Planes(ref obj_DAL);
 
                 if (!string.IsNullOrEmpty(obj_DAL.sMSJError))
-                    return new List<Dictionary<string, string>>();
+                    return new { Error = obj_DAL.sMSJError };
 
                 List<Dictionary<string, string>> lista = new List<Dictionary<string, string>>();
                 foreach (System.Data.DataRow fila in obj_DAL.dtDatos.Rows)
@@ -108,9 +109,9 @@ namespace PL_Naia_ASPNET.Admin
                 }
                 return lista;
             }
-            catch
+            catch (Exception ex)
             {
-                return new List<Dictionary<string, string>>();
+                return new { Error = ex.Message };
             }
         }
     }
