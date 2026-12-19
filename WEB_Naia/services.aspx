@@ -213,7 +213,7 @@ Adaptada para Naia (Programación IV)
                 <p><strong>Ubicación</strong> : San José, Costa Rica</p>
               </li>
               <li>
-                <p><strong>Correo</strong> : <a href="mailto:contacto@naia.cr">contacto@naia.cr</a></p>
+                <p><strong>Correo</strong> : <a href="mailto:naiainc.cr@gmail.com">naiainc.cr@gmail.com</a></p>
               </li>
               <li>
                 <p><strong>Horario</strong> : lunes a viernes, 8:00 a. m. a 5:00 p. m.</p>
@@ -228,7 +228,7 @@ Adaptada para Naia (Programación IV)
                   </a>
                 </li>
                 <li class="mail">
-                  <a href="mailto:contacto@naia.cr" title="Escríbenos">
+                  <a href="mailto:naiainc.cr@gmail.com" title="Escríbenos">
                     <span class="fa fa-envelope" aria-hidden="true"></span>
                   </a>
                 </li>

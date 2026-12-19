@@ -57,6 +57,7 @@
     <Compile Include="Entidades\cls_Auditoria_BLL.cs" />
     <Compile Include="Entidades\cls_Configuracion_BLL.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="WEB\cls_WEB_BLL.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DAL_Naia_ASPNET\DAL_Naia_ASPNET.csproj">

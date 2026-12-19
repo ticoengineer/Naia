@@ -101,6 +101,7 @@
     <Content Include="assets\images\rol-profesor.png" />
     <Content Include="assets\images\rol-soporte.png" />
     <Content Include="assets\js\bootstrap.min.js" />
+    <Content Include="assets\js\Contacto.js" />
     <Content Include="assets\js\jquery-3.3.1.min.js" />
     <Content Include="assets\js\jquery.countup.js" />
     <Content Include="assets\js\jquery.magnific-popup.min.js" />
