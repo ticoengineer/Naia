@@ -89,6 +89,10 @@
     <Content Include="assets\images\hero-2.jpg" />
     <Content Include="assets\images\hero-3.jpg" />
     <Content Include="assets\images\hero-4.jpg" />
+    <Content Include="assets\images\hero-arte-1.png" />
+    <Content Include="assets\images\hero-arte-2.png" />
+    <Content Include="assets\images\hero-arte-3.png" />
+    <Content Include="assets\images\hero-arte-4.png" />
     <Content Include="assets\images\icon-chevron-down.png" />
     <Content Include="assets\images\naia-logo.png" />
     <Content Include="assets\images\naia-marca.jpg" />
@@ -97,6 +101,7 @@
     <Content Include="assets\images\rol-profesor.png" />
     <Content Include="assets\images\rol-soporte.png" />
     <Content Include="assets\js\bootstrap.min.js" />
+    <Content Include="assets\js\Contacto.js" />
     <Content Include="assets\js\jquery-3.3.1.min.js" />
     <Content Include="assets\js\jquery.countup.js" />
     <Content Include="assets\js\jquery.magnific-popup.min.js" />

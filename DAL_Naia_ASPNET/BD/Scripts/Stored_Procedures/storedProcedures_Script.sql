@@ -4345,5 +4345,203 @@ AS BEGIN
 END
 GO
 
+/* ================================================================================================
+
+   Parámetros (en el mismo orden que el formulario):
+     @Nombre       -> txtNombre        (obligatorio)
+     @Correo       -> txtCorreo        (obligatorio)
+     @Universidad  -> txtUniversidad   (opcional)
+     @Asunto       -> cboAsunto        (obligatorio)
+     @Mensaje      -> txtMensaje       (obligatorio)
+
+   Devuelve UN valor (ejecución SCALAR):
+      1  -> el correo quedó en la cola de Database Mail
+     -4  -> faltan datos obligatorios
+     -7  -> el correo de la persona no tiene un formato válido
+      0  -> error (perfil mal escrito, Database Mail apagado, etc.)
+
+   ================================================================================================ */
+USE NaiaInc;
+GO
+
+CREATE OR ALTER PROCEDURE SP_ENVIA_CORREO_CONTACTO
+    @Nombre       NVARCHAR(100),
+    @Correo       NVARCHAR(150),
+    @Universidad  NVARCHAR(150) = NULL,
+    @Asunto       NVARCHAR(100),
+    @Mensaje      NVARCHAR(2000)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Configuración del envío
+    DECLARE @PerfilCorreo  SYSNAME       = N'NaiaInc';                  -- perfil de Database Mail
+    DECLARE @CorreoAdmin   NVARCHAR(150) = N'naiainc.cr@gmail.com';  -- quien recibe las solicitudes
+
+    DECLARE @HTML          NVARCHAR(MAX),
+            @AsuntoCorreo  NVARCHAR(255),
+            @FechaTexto    NVARCHAR(40),
+            @AnioTexto     NVARCHAR(4),
+            @NombreHtml       NVARCHAR(600),
+            @CorreoHtml       NVARCHAR(900),
+            @UniversidadHtml  NVARCHAR(900),
+            @AsuntoHtml       NVARCHAR(600),
+            @MensajeHtml      NVARCHAR(MAX);
+
+    BEGIN TRY
+        /* 1. Limpiar espacios al inicio y al final */
+        SET @Nombre      = LTRIM(RTRIM(ISNULL(@Nombre, N'')));
+        SET @Correo      = LTRIM(RTRIM(ISNULL(@Correo, N'')));
+        SET @Universidad = LTRIM(RTRIM(ISNULL(@Universidad, N'')));
+        SET @Asunto      = LTRIM(RTRIM(ISNULL(@Asunto, N'')));
+        SET @Mensaje     = LTRIM(RTRIM(ISNULL(@Mensaje, N'')));
+
+        /* 2. Validaciones */
+        IF @Nombre = N'' OR @Correo = N'' OR @Asunto = N'' OR @Mensaje = N''
+        BEGIN
+            SELECT -4;   -- faltan datos
+            RETURN;
+        END
+
+        IF @Correo NOT LIKE N'%_@_%._%' OR @Correo LIKE N'% %'
+        BEGIN
+            SELECT -7;   -- correo con formato inválido
+            RETURN;
+        END
+
+        /* 3. Asunto del correo (texto plano, sin saltos de línea) */
+        SET @AsuntoCorreo = N'Nuevo contacto · ' + @Asunto + N' · ' + @Nombre;
+        SET @AsuntoCorreo = REPLACE(REPLACE(@AsuntoCorreo, CHAR(13), N' '), CHAR(10), N' ');
+
+        /* 4. Pasar los textos a HTML seguro: si alguien escribe <script> o etiquetas en el
+              formulario, se muestran como texto y no se ejecutan dentro del correo */
+        SET @NombreHtml      = REPLACE(REPLACE(REPLACE(REPLACE(@Nombre,      N'&', N'&amp;'), N'<', N'&lt;'), N'>', N'&gt;'), N'"', N'&quot;');
+        SET @CorreoHtml      = REPLACE(REPLACE(REPLACE(REPLACE(@Correo,      N'&', N'&amp;'), N'<', N'&lt;'), N'>', N'&gt;'), N'"', N'&quot;');
+        SET @UniversidadHtml = REPLACE(REPLACE(REPLACE(REPLACE(@Universidad, N'&', N'&amp;'), N'<', N'&lt;'), N'>', N'&gt;'), N'"', N'&quot;');
+        SET @AsuntoHtml      = REPLACE(REPLACE(REPLACE(REPLACE(@Asunto,      N'&', N'&amp;'), N'<', N'&lt;'), N'>', N'&gt;'), N'"', N'&quot;');
+        SET @MensajeHtml     = REPLACE(REPLACE(REPLACE(REPLACE(@Mensaje,     N'&', N'&amp;'), N'<', N'&lt;'), N'>', N'&gt;'), N'"', N'&quot;');
+
+        -- Los "Enter" del mensaje se convierten en saltos de línea de HTML
+        SET @MensajeHtml = REPLACE(REPLACE(@MensajeHtml, CHAR(13) + CHAR(10), N'<br>'), CHAR(10), N'<br>');
+
+        IF @UniversidadHtml = N'' SET @UniversidadHtml = N'<span style="color:#8A8FA0;">No la indicó</span>';
+
+        SET @FechaTexto = FORMAT(GETDATE(), N'dd/MM/yyyy ''a las'' hh:mm tt', N'es-CR');
+        SET @AnioTexto  = CAST(YEAR(GETDATE()) AS NVARCHAR(4));
+
+        /* 5. Armar el HTML del correo (tablas y estilos en línea: es lo que mejor
+              respetan Gmail y Outlook) */
+        -- El CAST a NVARCHAR(MAX) evita que SQL Server corte el texto en 4000 caracteres
+        SET @HTML = CAST(N'' AS NVARCHAR(MAX)) + N'<!DOCTYPE html>
+        <html lang="es">
+        <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Nueva solicitud de contacto · Naia</title>
+        </head>
+        <body style="margin:0; padding:0; background-color:#F1F0F8;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F1F0F8" style="background-color:#F1F0F8;">
+          <tr>
+            <td align="center" style="padding:32px 12px;">
+              <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:600px; background-color:#FFFFFF; border-radius:14px; overflow:hidden; font-family:''Segoe UI'', Arial, Helvetica, sans-serif;">
+
+                <!-- Encabezado -->
+                <tr>
+                  <td bgcolor="#3C4F76" style="background-color:#3C4F76; background-image:linear-gradient(135deg,#262B38 0%,#383F51 45%,#3C4F76 100%); padding:30px 36px;">
+                    <p style="margin:0; font-size:26px; font-weight:800; letter-spacing:1px; color:#FFFFFF;">Naia</p>
+                    <p style="margin:4px 0 0 0; font-size:13px; color:#DDDBF1;">Mesa de ayuda para universidades</p>
+                  </td>
+                </tr>
+
+                <!-- Título -->
+                <tr>
+                  <td style="padding:32px 36px 8px 36px;">
+                    <p style="margin:0 0 6px 0; font-size:12px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#AB9F9D;">Formulario de contacto</p>
+                    <h1 style="margin:0; font-size:22px; line-height:30px; font-weight:700; color:#383F51;">Nueva solicitud de contacto</h1>
+                    <p style="margin:10px 0 0 0; font-size:14px; line-height:22px; color:#5B6070;">Alguien escribió desde el sitio web de Naia · ' + @FechaTexto + N'</p>
+                  </td>
+                </tr>
+
+                <!-- Asunto -->
+                <tr>
+                  <td style="padding:18px 36px 6px 36px;">
+                    <span style="display:inline-block; padding:7px 14px; border-radius:20px; background-color:#DDDBF1; color:#3C4F76; font-size:13px; font-weight:700;">' + @AsuntoHtml + N'</span>
+                  </td>
+                </tr>
+
+                <!-- Datos de la persona -->
+                <tr>
+                  <td style="padding:16px 36px 0 36px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse; font-size:14px;">
+                      <tr>
+                        <td width="120" style="padding:11px 0; border-bottom:1px solid #ECEAF4; color:#8A8FA0; font-weight:600;">Nombre</td>
+                        <td style="padding:11px 0; border-bottom:1px solid #ECEAF4; color:#383F51; font-weight:600;">' + @NombreHtml + N'</td>
+                      </tr>
+                      <tr>
+                        <td width="120" style="padding:11px 0; border-bottom:1px solid #ECEAF4; color:#8A8FA0; font-weight:600;">Correo</td>
+                        <td style="padding:11px 0; border-bottom:1px solid #ECEAF4;"><a href="mailto:' + @CorreoHtml + N'" style="color:#3C4F76; font-weight:600; text-decoration:none;">' + @CorreoHtml + N'</a></td>
+                      </tr>
+                      <tr>
+                        <td width="120" style="padding:11px 0; border-bottom:1px solid #ECEAF4; color:#8A8FA0; font-weight:600;">Universidad</td>
+                        <td style="padding:11px 0; border-bottom:1px solid #ECEAF4; color:#383F51;">' + @UniversidadHtml + N'</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- Mensaje -->
+                <tr>
+                  <td style="padding:24px 36px 0 36px;">
+                    <p style="margin:0 0 10px 0; font-size:13px; font-weight:700; color:#8A8FA0;">Mensaje</p>
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td style="background-color:#F7F6FB; border-left:4px solid #3C4F76; border-radius:6px; padding:16px 18px; font-size:14px; line-height:23px; color:#383F51;">' + @MensajeHtml + N'</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- Botón -->
+                <tr>
+                  <td style="padding:28px 36px 34px 36px;">
+                    <a href="mailto:' + @CorreoHtml + N'" style="display:inline-block; padding:13px 26px; border-radius:8px; background-color:#3C4F76; color:#FFFFFF; font-size:14px; font-weight:700; text-decoration:none;">Responder a ' + @NombreHtml + N'</a>
+                    <p style="margin:12px 0 0 0; font-size:12px; color:#8A8FA0;">También puede darle «Responder» a este correo: la respuesta le llega directo a la persona.</p>
+                  </td>
+                </tr>
+
+                <!-- Pie -->
+                <tr>
+                  <td bgcolor="#2E3446" style="background-color:#2E3446; padding:20px 36px; font-size:12px; line-height:19px; color:#B9BCCB;">
+                    © ' + @AnioTexto + N' Naia Inc. · San José, Costa Rica<br>
+                    Este correo se generó automáticamente desde el formulario de contacto del sitio web.
+                  </td>
+                </tr>
+
+              </table>
+            </td>
+          </tr>
+        </table>
+        </body>
+        </html>
+        ';
+
+        /* 6. Enviar. @reply_to hace que al darle "Responder" en Gmail la respuesta le llegue
+              directo a la persona que escribió, y no a naiainc.cr@gmail.com */
+        EXEC msdb.dbo.sp_send_dbmail
+             @profile_name = @PerfilCorreo,
+             @recipients   = @CorreoAdmin,
+             @reply_to     = @Correo,
+             @subject      = @AsuntoCorreo,
+             @body         = @HTML,
+             @body_format  = 'HTML';
+
+        SELECT 1;   -- quedó en la cola de envío
+    END TRY
+    BEGIN CATCH
+        SELECT 0;   -- error
+    END CATCH
+END
+GO
+
 PRINT N'NaiaInc: procedimientos almacenados creados.';
 GO

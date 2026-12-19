@@ -59,7 +59,7 @@ Adaptada para Naia (Programación IV)
                       <a class="nav-link" href="contact.aspx">Contacto</a>
                   </li>
                   <li class="nav-item">
-                      <a class="btn btn-style btn-primary naia-btn-login" href="../Login/frmLogin.aspx">Iniciar sesión</a>
+                      <a class="btn btn-style btn-primary naia-btn-login" href="<%= System.Configuration.ConfigurationManager.AppSettings["URL_APP_NAIA"] %>Login/frmLogin.aspx">Iniciar sesión</a>
                   </li>
               </ul>
           </div>
@@ -314,7 +314,7 @@ Adaptada para Naia (Programación IV)
                 <p><strong>Ubicación</strong> : San José, Costa Rica</p>
               </li>
               <li>
-                <p><strong>Correo</strong> : <a href="mailto:contacto@naia.cr">contacto@naia.cr</a></p>
+                <p><strong>Correo</strong> : <a href="mailto:naiainc.cr@gmail.com">naiainc.cr@gmail.com</a></p>
               </li>
               <li>
                 <p><strong>Horario</strong> : lunes a viernes, 8:00 a. m. a 5:00 p. m.</p>
@@ -329,7 +329,7 @@ Adaptada para Naia (Programación IV)
                   </a>
                 </li>
                 <li class="mail">
-                  <a href="mailto:contacto@naia.cr" title="Escríbenos">
+                  <a href="mailto:naiainc.cr@gmail.com" title="Escríbenos">
                     <span class="fa fa-envelope" aria-hidden="true"></span>
                   </a>
                 </li>
@@ -350,8 +350,8 @@ Adaptada para Naia (Programación IV)
               <div class="col-sm-4 col-6 footer-list-28 mt-5">
                 <h6 class="footer-title-28">Accesos</h6>
                 <ul>
-                  <li><a href="../Login/frmLogin.aspx">Iniciar sesión</a></li>
-                  <li><a href="../RegistroInstitucion/frmRegistroInstitucion.aspx">Registrar universidad</a></li>
+                  <li><a href="<%= System.Configuration.ConfigurationManager.AppSettings["URL_APP_NAIA"] %>Login/frmLogin.aspx">Iniciar sesión</a></li>
+                  <li><a href="<%= System.Configuration.ConfigurationManager.AppSettings["URL_APP_NAIA"] %>RegistroInstitucion/frmRegistroInstitucion.aspx">Registrar universidad</a></li>
                   <li><a href="contact.aspx">Contacto</a></li>
                 </ul>
               </div>
@@ -423,31 +423,31 @@ function topFunction() {
 
   <!--/MENU-JS-->
   <script>
-    $(window).on("scroll", function () {
-      var scroll = $(window).scrollTop();
+$(window).on("scroll", function () {
+    var scroll = $(window).scrollTop();
 
-      if (scroll >= 80) {
+    if (scroll >= 80) {
         $("#site-header").addClass("nav-fixed");
-      } else {
+    } else {
         $("#site-header").removeClass("nav-fixed");
-      }
-    });
+    }
+});
 
-    //Main navigation Active Class Add Remove
-    $(".navbar-toggler").on("click", function () {
-      $("header").toggleClass("active");
-    });
-    $(document).on("ready", function () {
-      if ($(window).width() > 991) {
+//Main navigation Active Class Add Remove
+$(".navbar-toggler").on("click", function () {
+    $("header").toggleClass("active");
+});
+$(document).on("ready", function () {
+    if ($(window).width() > 991) {
         $("header").removeClass("active");
-      }
-      $(window).on("resize", function () {
+    }
+    $(window).on("resize", function () {
         if ($(window).width() > 991) {
-          $("header").removeClass("active");
+            $("header").removeClass("active");
         }
-      });
     });
-  </script>
+});
+</script>
   <!--//MENU-JS-->
 
   <script src="assets/js/bootstrap.min.js"></script>

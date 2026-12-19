@@ -56,11 +56,10 @@
     <Compile Include="Entidades\cls_Auditoria_DAL.cs" />
     <Compile Include="Entidades\cls_Configuracion_DAL.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="WEB\cls_WEB_DAL.cs" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="BD\Scripts\Batch_Data\Universidades_BatchData.sql" />
     <Content Include="BD\Scripts\dataBase_Creation.sql" />
-    <Content Include="BD\Scripts\Stored_Procedures\SP Testing\testingSPs.sql" />
     <Content Include="BD\Scripts\Stored_Procedures\storedProcedures_Script.sql" />
   </ItemGroup>
   <ItemGroup />

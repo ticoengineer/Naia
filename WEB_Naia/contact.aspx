@@ -59,7 +59,7 @@ Adaptada para Naia (Programación IV)
                       <a class="nav-link" href="contact.aspx">Contacto <span class="sr-only">(actual)</span></a>
                   </li>
                   <li class="nav-item">
-                      <a class="btn btn-style btn-primary naia-btn-login" href="../Login/frmLogin.aspx">Iniciar sesión</a>
+                      <a class="btn btn-style btn-primary naia-btn-login" href="<%= System.Configuration.ConfigurationManager.AppSettings["URL_APP_NAIA"] %>Login/frmLogin.aspx">Iniciar sesión</a>
                   </li>
               </ul>
           </div>
@@ -103,8 +103,8 @@ Adaptada para Naia (Programación IV)
       <div class="container pb-lg-4">
           <div class="d-grid contact-viewhny">
               <div class="map-content-9 mt-lg-0 mt-md-4 mt-2">
-                  <!-- Abre el correo del visitante con el mensaje listo (el sitio no tiene servidor de correo) -->
-                  <form id="frmContacto" action="#" method="post">
+                  <!-- Laboratorio 2: el formulario llama a Contacto.js → WebMethod → BLL → SP, y SQL Server envía el correo -->
+                  <form id="frmContacto" action="javascript: EnviarCorreoContacto()">
                       <div class="twice-two">
                           <input type="text" class="form-control" name="nombre" id="txtNombre" placeholder="Nombre"
                               required="">
@@ -124,8 +124,7 @@ Adaptada para Naia (Programación IV)
                       </div>
                       <textarea name="mensaje" class="form-control" id="txtMensaje" placeholder="Mensaje"
                           required=""></textarea>
-                      <button type="submit" class="btn btn-style btn-primary mt-4">Enviar mensaje</button>
-                      <p class="naia-form-aviso mt-3" id="lblAviso" hidden>Abrimos tu aplicación de correo con el mensaje listo. Solo dale enviar.</p>
+                      <button type="submit" id="btnEnviarContacto" class="btn btn-style btn-primary mt-4">Enviar mensaje</button>
                   </form>
               </div>
               <div class="cont-detailshnyf mt-lg-0 mt-4">
@@ -154,7 +153,7 @@ Adaptada para Naia (Programación IV)
                     </div>
                     <div class="cont-right">
                         <h6>Correo</h6>
-                        <p><a href="mailto:contacto@naia.cr" class="mail">contacto@naia.cr</a></p>
+                        <p><a href="mailto:naiainc.cr@gmail.com" class="mail">naiainc.cr@gmail.com</a></p>
                     </div>
                 </div>
                 <div class="cont-tophny margin-up">
@@ -163,7 +162,7 @@ Adaptada para Naia (Programación IV)
                     </div>
                     <div class="cont-right">
                         <h6>¿Ya usas Naia?</h6>
-                        <p><a href="../Login/frmLogin.aspx">Inicia sesión</a> y reporta el problema desde la aplicación.</p>
+                        <p><a href="<%= System.Configuration.ConfigurationManager.AppSettings["URL_APP_NAIA"] %>Login/frmLogin.aspx">Inicia sesión</a> y reporta el problema desde la aplicación.</p>
                     </div>
                 </div>
             </div>
@@ -195,7 +194,7 @@ Adaptada para Naia (Programación IV)
                 <p><strong>Ubicación</strong> : San José, Costa Rica</p>
               </li>
               <li>
-                <p><strong>Correo</strong> : <a href="mailto:contacto@naia.cr">contacto@naia.cr</a></p>
+                <p><strong>Correo</strong> : <a href="mailto:naiainc.cr@gmail.com">naiainc.cr@gmail.com</a></p>
               </li>
               <li>
                 <p><strong>Horario</strong> : lunes a viernes, 8:00 a. m. a 5:00 p. m.</p>
@@ -210,7 +209,7 @@ Adaptada para Naia (Programación IV)
                   </a>
                 </li>
                 <li class="mail">
-                  <a href="mailto:contacto@naia.cr" title="Escríbenos">
+                  <a href="mailto:naiainc.cr@gmail.com" title="Escríbenos">
                     <span class="fa fa-envelope" aria-hidden="true"></span>
                   </a>
                 </li>
@@ -231,8 +230,8 @@ Adaptada para Naia (Programación IV)
               <div class="col-sm-4 col-6 footer-list-28 mt-5">
                 <h6 class="footer-title-28">Accesos</h6>
                 <ul>
-                  <li><a href="../Login/frmLogin.aspx">Iniciar sesión</a></li>
-                  <li><a href="../RegistroInstitucion/frmRegistroInstitucion.aspx">Registrar universidad</a></li>
+                  <li><a href="<%= System.Configuration.ConfigurationManager.AppSettings["URL_APP_NAIA"] %>Login/frmLogin.aspx">Iniciar sesión</a></li>
+                  <li><a href="<%= System.Configuration.ConfigurationManager.AppSettings["URL_APP_NAIA"] %>RegistroInstitucion/frmRegistroInstitucion.aspx">Registrar universidad</a></li>
                   <li><a href="contact.aspx">Contacto</a></li>
                 </ul>
               </div>
@@ -291,8 +290,8 @@ Adaptada para Naia (Programación IV)
 <!-- //footer-28 block -->
 
   <!-- Template JavaScript -->
-  <script src="assets/js/jquery-3.3.1.min.js"></script>
-  <script src="assets/js/theme-change.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="assets/js/theme-change.js"></script>
   <!-- disable body scroll which navbar is in active -->
   <script>
 $(function () {
@@ -301,44 +300,37 @@ $(function () {
     })
 });
 </script>
-  <!-- formulario de contacto: arma el correo y lo abre en la aplicación del visitante -->
-  <script>
-    $("#frmContacto").on("submit", function (e) {
-      e.preventDefault();
-      var asunto = $("#cboAsunto").val() + ($("#txtUniversidad").val() ? " · " + $("#txtUniversidad").val() : "");
-      var cuerpo = $("#txtMensaje").val() + "\n\n" + $("#txtNombre").val() + "\n" + $("#txtCorreo").val();
-      window.location.href = "mailto:contacto@naia.cr?subject=" + encodeURIComponent(asunto) + "&body=" + encodeURIComponent(cuerpo);
-      $("#lblAviso").prop("hidden", false);
-    });
-  </script>
+  <!-- formulario de contacto (Laboratorio 2): SweetAlert y la lógica del envío -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="assets/js/Contacto.js?v=1"></script>
 
   <!--/MENU-JS-->
   <script>
-    $(window).on("scroll", function () {
-      var scroll = $(window).scrollTop();
+$(window).on("scroll", function () {
+    var scroll = $(window).scrollTop();
 
-      if (scroll >= 80) {
+    if (scroll >= 80) {
         $("#site-header").addClass("nav-fixed");
-      } else {
+    } else {
         $("#site-header").removeClass("nav-fixed");
-      }
-    });
+    }
+});
 
-    //Main navigation Active Class Add Remove
-    $(".navbar-toggler").on("click", function () {
-      $("header").toggleClass("active");
-    });
-    $(document).on("ready", function () {
-      if ($(window).width() > 991) {
+//Main navigation Active Class Add Remove
+$(".navbar-toggler").on("click", function () {
+    $("header").toggleClass("active");
+});
+$(document).on("ready", function () {
+    if ($(window).width() > 991) {
         $("header").removeClass("active");
-      }
-      $(window).on("resize", function () {
+    }
+    $(window).on("resize", function () {
         if ($(window).width() > 991) {
-          $("header").removeClass("active");
+            $("header").removeClass("active");
         }
-      });
     });
-  </script>
+});
+</script>
   <!--//MENU-JS-->
 
   <script src="assets/js/bootstrap.min.js"></script>

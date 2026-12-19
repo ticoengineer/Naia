@@ -63,41 +63,76 @@ body {
 }
 
 /* ---------- 3. Banner principal ---------- */
-/* La plantilla oscurece toda la foto; aquí solo el lado del texto, para que se vea la captura de Naia */
-.w3l-main-slider .banner-view:before {
-    background: linear-gradient(90deg, rgba(30, 34, 46, .92) 0%, rgba(30, 34, 46, .55) 38%, rgba(30, 34, 46, 0) 60%);
-    opacity: 1;
+/* El banner ya no usa una sola imagen con "background-size: cover" (en laptops se
+   recortaba arriba y abajo). Ahora tiene dos capas:
+     1. Fondo: degradado de la marca, hecho con CSS (cubre cualquier pantalla).
+     2. Ilustración: PNG con fondo transparente, del lado opuesto al texto.
+   El ancho de la ilustración se calcula con la pantalla: nunca pasa de 540 px,
+   del 42 % del ancho ni de la altura disponible debajo del menú. Así se ve
+   completa en 1280x600, 1366x768, 1920x1080 o en un monitor grande. */
+.w3l-main-slider .banner-view {
+    --naia-arte-ancho: min(540px, 42vw, calc((100vh - 170px) / var(--naia-arte-proporcion)));
+    --naia-arte-x: max(24px, calc(50vw - 570px)); /* alineada con el borde del contenedor */
+    background-color: #2C3242;
+    background-image: url(../images/hero-arte-1.png), radial-gradient(circle at 72% 55%, rgba(221, 219, 241, .16), transparent 42%), linear-gradient(135deg, #262B38 0%, #323848 45%, #3C4F76 100%);
+    background-repeat: no-repeat, no-repeat, no-repeat;
+    /* "top calc(50% + 45px)": centrada en la parte que queda visible debajo del menú (90 px) */
+    background-position: right var(--naia-arte-x) top calc(50% + 45px), center, center;
+    background-size: var(--naia-arte-ancho) auto, cover, cover;
+    --naia-arte-proporcion: 1.041; /* alto / ancho de la ilustración */
 }
 
-.w3l-main-slider .banner-top1:before,
-.w3l-main-slider .banner-top3:before {
-    background: linear-gradient(270deg, rgba(30, 34, 46, .92) 0%, rgba(30, 34, 46, .55) 38%, rgba(30, 34, 46, 0) 60%);
+/* Diapositiva 2 · Reporta: texto a la derecha, ilustración a la izquierda */
+.w3l-main-slider .banner-top1 {
+    --naia-arte-proporcion: 0.999;
+    background-image: url(../images/hero-arte-2.png), radial-gradient(circle at 28% 55%, rgba(221, 219, 241, .16), transparent 42%), linear-gradient(225deg, #262B38 0%, #323848 45%, #3C4F76 100%);
+    background-position: left var(--naia-arte-x) top calc(50% + 45px), center, center;
+}
+
+/* Diapositiva 3 · Resuelve: ilustración a la derecha */
+.w3l-main-slider .banner-top2 {
+    --naia-arte-proporcion: 0.966;
+    background-image: url(../images/hero-arte-3.png), radial-gradient(circle at 72% 55%, rgba(221, 219, 241, .16), transparent 42%), linear-gradient(135deg, #262B38 0%, #323848 45%, #3C4F76 100%);
+    background-position: right var(--naia-arte-x) top calc(50% + 45px), center, center;
+}
+
+/* Diapositiva 4 · Administra: ilustración a la izquierda */
+.w3l-main-slider .banner-top3 {
+    --naia-arte-proporcion: 0.900;
+    background-image: url(../images/hero-arte-4.png), radial-gradient(circle at 28% 55%, rgba(221, 219, 241, .16), transparent 42%), linear-gradient(225deg, #262B38 0%, #323848 45%, #3C4F76 100%);
+    background-position: left var(--naia-arte-x) top calc(50% + 45px), center, center;
+}
+
+/* La plantilla oscurecía la foto con una capa; con el degradado ya no hace falta */
+.w3l-main-slider .banner-view:before {
+    background: none;
+    opacity: 0;
 }
 
 .w3l-main-slider .banner-info-bg {
     max-width: 520px;
 }
 
-.w3l-main-slider .banner-info-bg p {
-    max-width: 440px;
-}
+    .w3l-main-slider .banner-info-bg p {
+        max-width: 440px;
+    }
 
-.w3l-main-slider .banner-info-bg h4 {
-    font-style: normal;
-    font-weight: 500;
-    letter-spacing: .02em;
-    color: #DDDBF1;
-}
+    .w3l-main-slider .banner-info-bg h4 {
+        font-style: normal;
+        font-weight: 500;
+        letter-spacing: .02em;
+        color: #DDDBF1;
+    }
 
-.w3l-main-slider .banner-info-bg h5 {
-    font-weight: 700;
-    letter-spacing: -.03em;
-}
+    .w3l-main-slider .banner-info-bg h5 {
+        font-weight: 700;
+        letter-spacing: -.03em;
+    }
 
 @media (min-width: 992px) {
-    /* La palabra grande no debe tocar la captura del otro lado */
+    /* La palabra grande crece con la pantalla, sin tocar la ilustración ni salirse en pantallas bajas */
     .w3l-main-slider .banner-info-bg h5 {
-        font-size: 88px;
+        font-size: clamp(52px, min(6vw, 11vh), 88px);
         line-height: 1.1;
     }
 }
@@ -109,11 +144,20 @@ body {
 }
 
 @media (max-width: 991px) {
-    /* En pantallas pequeñas la captura queda detrás del texto: se oscurece todo */
-    .w3l-main-slider .banner-view:before,
-    .w3l-main-slider .banner-top1:before,
-    .w3l-main-slider .banner-top3:before {
-        background: rgba(30, 34, 46, .82);
+    /* Tableta y celular: no cabe la ilustración al lado del texto; queda solo el degradado */
+    .w3l-main-slider .banner-view,
+    .w3l-main-slider .banner-top1,
+    .w3l-main-slider .banner-top2,
+    .w3l-main-slider .banner-top3 {
+        background-image: linear-gradient(160deg, #262B38 0%, #323848 50%, #3C4F76 100%);
+        background-size: cover;
+        background-position: center;
+    }
+
+    /* El menú fijo (90 px) tapaba el primer renglón del texto */
+    .w3l-main-slider .banner-view {
+        padding-top: 120px;
+        padding-bottom: 90px;
     }
 }
 
@@ -354,6 +398,6 @@ body {
     color: #B9BCCB;
 }
 
-.w3l-footer .copy-footer-28 a {
-    color: #DDDBF1;
-}
+    .w3l-footer .copy-footer-28 a {
+        color: #DDDBF1;
+    }
